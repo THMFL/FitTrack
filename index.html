@@ -26,7 +26,7 @@
       <p class="muted" id="fastSub">Choose your own schedule in settings.</p>
       <div class="progress"><div id="fastProgress"></div></div>
       <div class="button-row"><button class="primary" id="fastStart">Start fast</button><button class="secondary" id="fastEnd" disabled>End fast</button></div>
-      <div class="fast-config"><label>Fast length (hours)<input type="number" id="fastHours" min="1" max="48" value="16"></label><label>Eating window (hours)<input type="number" id="eatHours" min="1" max="23" value="8"></label></div>
+      <div class="fast-config"><label>Fast length (hours)<input type="number" id="fastHours" min="1" max="23" step="1" value="16" inputmode="numeric"></label><label>Eating window (hours)<input type="number" id="eatHours" min="1" max="23" step="1" value="8" inputmode="numeric"></label></div><p class="tiny muted" id="fastConfigMessage" aria-live="polite">Your fasting and eating windows must add up to 24 hours.</p>
     </section>
 
     <section class="grid two">
