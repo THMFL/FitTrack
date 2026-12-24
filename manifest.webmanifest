@@ -1,0 +1,10 @@
+{
+  "name": "FitTrack",
+  "short_name": "FitTrack",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d120f",
+  "theme_color": "#101510",
+  "description": "Your personal fitness tracker",
+  "icons": []
+}

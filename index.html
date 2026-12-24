@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101510">
+  <title>FitTrack</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">YOUR PERSONAL FITNESS SPACE</div><h1>FitTrack<span>·</span></h1></div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <div><p class="eyebrow" id="todayLabel">TODAY</p><h2>Small steps.<br><em>Real progress.</em></h2></div>
+      <div class="streak"><strong id="streakValue">0</strong><span>day streak</span></div>
+    </section>
+
+    <section class="card fasting-card">
+      <div class="section-head"><div><p class="eyebrow">FASTING WINDOW</p><h3 id="fastTitle">Your fast, your pace</h3></div><span class="pill" id="fastStatus">NOT STARTED</span></div>
+      <div class="timer" id="fastTimer">00:00:00</div>
+      <p class="muted" id="fastSub">Choose your own schedule in settings.</p>
+      <div class="progress"><div id="fastProgress"></div></div>
+      <div class="button-row"><button class="primary" id="fastStart">Start fast</button><button class="secondary" id="fastEnd" disabled>End fast</button></div>
+      <div class="fast-config"><label>Fast length (hours)<input type="number" id="fastHours" min="1" max="48" value="16"></label><label>Eating window (hours)<input type="number" id="eatHours" min="1" max="23" value="8"></label></div>
+    </section>
+
+    <section class="grid two">
+      <article class="card metric"><div class="metric-icon">🔥</div><p class="eyebrow">CALORIES</p><strong id="calRemain">2,140</strong><span class="muted">remaining</span><div class="mini-progress"><div id="calProgress"></div></div><small id="calSummary">0 / 2,140 kcal</small></article>
+      <article class="card metric"><div class="metric-icon">⚖️</div><p class="eyebrow">LATEST WEIGHT</p><strong id="weightValue">—</strong><span class="muted">lb</span><small id="weightGoal">Goal: 180 lb</small></article>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><div><p class="eyebrow">DAILY FUEL</p><h3>Calories & macros</h3></div><button class="text-btn" data-tab="food">Log food +</button></div>
+      <div class="macro-grid"><div><span>Protein</span><strong id="proteinValue">0g</strong><small id="proteinTarget">Target 160g</small></div><div><span>Carbs</span><strong id="carbValue">0g</strong><small id="carbTarget">Target 220g</small></div><div><span>Fat</span><strong id="fatValue">0g</strong><small id="fatTarget">Target 70g</small></div></div>
+    </section>
+
+    <section class="grid two">
+      <article class="card quick"><div class="section-head"><h3>💧 Water</h3><span id="waterCount">0 / 8</span></div><div class="water-glasses" id="waterGlasses"></div><button class="secondary full" id="waterAdd">+ Add glass</button></article>
+      <article class="card quick"><div class="section-head"><h3>👟 Steps</h3></div><strong class="big-number" id="stepsValue">0</strong><span class="muted">of 8,000 steps</span><input class="number-input" type="number" id="stepsInput" placeholder="Enter today's steps"><button class="secondary full" id="stepsSave">Save steps</button></article>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><div><p class="eyebrow">YOUR ACTIVITY</p><h3>Quick log</h3></div></div>
+      <div class="quick-actions">
+        <button data-tab="food"><span>🥗</span>Food</button><button data-tab="weight"><span>⚖️</span>Weight</button><button data-tab="workout"><span>🏋️</span>Workout</button><button data-tab="sleep"><span>🌙</span>Sleep</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><div><p class="eyebrow">RECENT ENTRIES</p><h3>Today so far</h3></div></div>
+      <div id="recentList" class="recent-list"><p class="muted">Your entries will appear here.</p></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="active" data-tab="home">⌂<small>Home</small></button>
+    <button data-tab="food">◉<small>Food</small></button>
+    <button data-tab="workout">▣<small>Workout</small></button>
+    <button data-tab="progress">↗<small>Progress</small></button>
+    <button data-tab="more">•••<small>More</small></button>
+  </nav>
+
+  <dialog id="entryDialog">
+    <form method="dialog" id="entryForm">
+      <div class="dialog-head"><h2 id="dialogTitle">Log entry</h2><button class="icon-btn" value="cancel">✕</button></div>
+      <div id="dialogFields"></div>
+      <button class="primary full" id="saveEntry" value="default">Save entry</button>
+    </form>
+  </dialog>
+  <dialog id="settingsDialog">
+    <form method="dialog">
+      <div class="dialog-head"><h2>FitTrack settings</h2><button class="icon-btn" value="cancel">✕</button></div>
+      <label>Appearance<select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="premium">Premium</option></select></label>
+      <label>Daily calorie target<input id="calTarget" type="number" value="2140"></label>
+      <label>Protein target (g)<input id="pTarget" type="number" value="160"></label>
+      <label>Carbs target (g)<input id="cTarget" type="number" value="220"></label>
+      <label>Fat target (g)<input id="fTarget" type="number" value="70"></label>
+      <label>Goal weight (lb)<input id="goalWeight" type="number" value="180"></label>
+      <button class="primary full" id="saveSettings" value="default">Save settings</button>
+      <button class="secondary full" id="exportData" type="button">Export my data (JSON)</button>
+      <button class="secondary full danger" id="clearData" type="button">Delete all app data</button>
+      <p class="tiny muted">Your information stays in this browser on this iPhone. Clearing Safari website data or deleting the app may erase it. Export a backup regularly.</p>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
