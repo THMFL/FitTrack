@@ -90,7 +90,7 @@ const EXERCISES=[
 function renderExercises(){
  const group=$('exerciseFilter').value,equipment=$('equipmentFilter').value;
  const list=EXERCISES.filter(x=>(group==='all'||x.group===group)&&(equipment==='all'||x.equipment===equipment));
- $('exerciseList').innerHTML=list.map((x,i)=>'<div class="exercise-card"><div class="exercise-meta">'+esc(x.group.toUpperCase())+' · '+esc(x.equipment.toUpperCase())+'</div><h4>'+esc(x.name)+'</h4><strong class="tiny">'+esc(x.dose)+'</strong><p>'+esc(x.how)+'</p><button class="text-btn" data-exercise="'+esc(x.name)+'">Log this exercise +</button></div>').join('')||'<p class="muted">No exercises match those filters.</p>';
+ $('exerciseList').innerHTML=list.map((x,i)=>'<div class="exercise-card"><div class="exercise-meta">'+esc(x.group.toUpperCase())+' · '+esc(x.equipment.toUpperCase())+'</div><h4>'+esc(x.name)+'</h4><strong class="tiny">'+esc(x.dose)+'</strong><div class="exercise-actions"><button class="primary" type="button" data-exercise-log="'+esc(x.name)+'">Log this exercise</button><button class="secondary" type="button" data-exercise-how="'+i+'" aria-expanded="false">How to do this exercise</button></div><div class="exercise-how" data-exercise-instructions="'+i+'" hidden><p>'+esc(x.how)+'</p><p class="tiny muted">Start with a comfortable range and controlled movement. Stop if you feel pain, and choose a lighter option if needed.</p></div></div>').join('')||'<p class="muted">No exercises match those filters.</p>';
 }
 function renderWorkoutHistory(){
  const items=data.logs.filter(x=>x.type==='workout').slice().reverse();
@@ -151,7 +151,12 @@ $('labelPhoto').addEventListener('change',async e=>{
  }catch(err){$('ocrStatus').textContent='Could not read that image. Please enter the values manually.';}
 });
 $('exerciseFilter').onchange=renderExercises;$('equipmentFilter').onchange=renderExercises;
-$('exerciseList').addEventListener('click',e=>{const button=e.target.closest('[data-exercise]');if(!button)return;$('workoutName').value=button.dataset.exercise;$('workoutName').scrollIntoView({behavior:'smooth',block:'center'});});
+$('exerciseList').addEventListener('click',e=>{
+ const logButton=e.target.closest('[data-exercise-log]');
+ if(logButton){$('workoutName').value=logButton.dataset.exerciseLog;$('workoutName').scrollIntoView({behavior:'smooth',block:'center'});return;}
+ const howButton=e.target.closest('[data-exercise-how]');
+ if(howButton){const panel=$('exerciseList').querySelector('[data-exercise-instructions="'+howButton.dataset.exerciseHow+'"]');if(!panel)return;const opening=panel.hidden;panel.hidden=!opening;howButton.setAttribute('aria-expanded',String(opening));howButton.textContent=opening?'Hide exercise instructions':'How to do this exercise';}
+});
 $('saveWorkout').onclick=()=>{
  const name=$('workoutName').value.trim();if(!name){alert('Enter a workout name first.');return;}
  const duration=Math.max(0,Number($('workoutDuration').value)||0);
