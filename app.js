@@ -208,7 +208,7 @@ function render(){
  if(!data.water||data.water.date!==today())data.water={date:today(),count:0};
  if(!data.steps||data.steps.date!==today())data.steps={date:today(),count:0};
  renderWaterTrackers();
- $('stepsValue').textContent=fmt(data.steps.count);$('stepsInput').value=data.steps.count||'';
+ $('stepsValue').textContent=fmt(data.steps.count);$('stepsInput').value=data.steps.count||'';$('moreStepsValue').textContent=fmt(data.steps.count);$('moreStepsInput').value=data.steps.count||'';
  $('recentList').innerHTML=dayLogs().slice().reverse().slice(0,5).map(x=>`<div class="recent-item"><span>${esc(x.label)}</span><strong>${esc(x.detail)}</strong></div>`).join('')||'<p class="muted">Your entries will appear here.</p>';
  $('fastHours').value=data.fastHours||16;$('eatHours').value=data.eatHours||8;renderFast();validateFastSchedule(false);renderPages();
 }
@@ -244,16 +244,16 @@ $('fastStart').onclick=()=>{
  data.fast={start:Date.now(),hours:data.fastHours};save();
 };
 $('fastEnd').onclick=()=>{if(data.fast){data.logs.push({type:'fast',date:today(),label:'Fasting session',detail:`${((Date.now()-data.fast.start)/3600000).toFixed(1)} hours`});data.fast=null;save()}};
-function waterDroplets(){
+function waterDroplets(limit){
  const count=Math.max(0,Math.floor(Number(data.water?.count)||0));
- return Array.from({length:count},()=>'<span class="glass filled" aria-hidden="true">💧</span>').join('');
+ return Array.from({length:Math.min(count,limit)},()=>'<span class="glass filled" aria-hidden="true">💧</span>').join('');
 }
 function renderWaterTrackers(){
  const count=Math.max(0,Math.floor(Number(data.water?.count)||0));
  $('waterCount').textContent=count+' glasses';
  $('moreWaterCount').textContent=count+' glasses';
- $('waterGlasses').innerHTML=waterDroplets();
- $('moreWaterGlasses').innerHTML=waterDroplets();
+ $('waterGlasses').innerHTML=waterDroplets(18);
+ $('moreWaterGlasses').innerHTML=waterDroplets(28);
 }
 function addWaterGlass(){data.water={date:today(),count:Math.max(0,Math.floor(Number(data.water?.count)||0))+1};save();}
 function removeWaterGlass(){data.water={date:today(),count:Math.max(0,Math.floor(Number(data.water?.count)||0)-1)};save();}
@@ -261,7 +261,7 @@ $('waterAdd').onclick=addWaterGlass;
 $('waterRemove').onclick=removeWaterGlass;
 $('moreWaterAdd').onclick=addWaterGlass;
 $('moreWaterRemove').onclick=removeWaterGlass;
-function saveSteps(value){const parsed=Number(value);data.steps={date:today(),count:Number.isFinite(parsed)?Math.max(0,Math.floor(parsed)):0};save();}
+function saveSteps(value){const parsed=Number(value);data.steps={date:today(),count:Number.isFinite(parsed)?Math.max(0,Math.floor(parsed)):0};$('stepsValue').textContent=fmt(data.steps.count);$('moreStepsValue').textContent=fmt(data.steps.count);$('stepsInput').value=data.steps.count||'';$('moreStepsInput').value=data.steps.count||'';save();}
 $('stepsSave').onclick=()=>saveSteps($('stepsInput').value);
 $('moreStepsSave').onclick=()=>saveSteps($('moreStepsInput').value);
 function openEntry(type){
