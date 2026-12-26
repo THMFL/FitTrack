@@ -73,7 +73,99 @@ async function createAccount(username,password){
  if(legacy)localStorage.removeItem(KEY);
  currentAccount=username;accountKey=key;data=initial;
  $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=username;
- $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
+ 
+const EXERCISES=[
+ {name:'Bodyweight squat',group:'Legs',equipment:'Bodyweight',dose:'3 sets × 8–12 reps',how:'Stand with feet about shoulder-width apart. Sit your hips back, keep your chest lifted and knees tracking over your toes. Use a chair as a target if helpful.'},
+ {name:'Reverse lunge',group:'Legs',equipment:'Bodyweight',dose:'2 sets × 8 each side',how:'Step one foot back, lower only as far as comfortable, then push through the front foot to stand. Hold a wall for balance.'},
+ {name:'Glute bridge',group:'Legs',equipment:'Bodyweight',dose:'3 sets × 10–15 reps',how:'Lie on your back with knees bent. Brace gently, squeeze your glutes and lift your hips without arching your lower back.'},
+ {name:'Incline push-up',group:'Chest',equipment:'Bodyweight',dose:'3 sets × 6–10 reps',how:'Place hands on a sturdy raised surface. Keep your body in a straight line, lower your chest towards your hands and press away.'},
+ {name:'Dumbbell floor press',group:'Chest',equipment:'Dumbbell',dose:'3 sets × 8–12 reps',how:'Lie on the floor with knees bent. Start with dumbbells over your chest, lower until upper arms touch the floor, then press up smoothly.'},
+ {name:'One-arm dumbbell row',group:'Back',equipment:'Dumbbell',dose:'3 sets × 8–12 each side',how:'Support one hand on a bench or sturdy surface. Pull the dumbbell towards your hip, keeping your back steady, then lower slowly.'},
+ {name:'Bird dog',group:'Core',equipment:'Bodyweight',dose:'2 sets × 8 each side',how:'Start on hands and knees. Extend opposite arm and leg while keeping hips level. Pause, return slowly and switch sides.'},
+ {name:'Dead bug',group:'Core',equipment:'Bodyweight',dose:'2 sets × 8 each side',how:'Lie on your back with arms up and knees bent. Slowly lower opposite arm and leg while keeping your lower back gently supported.'},
+ {name:'Dumbbell shoulder press',group:'Shoulders',equipment:'Dumbbell',dose:'2 sets × 8–10 reps',how:'Stand or sit tall. Start dumbbells near shoulder height and press overhead without leaning back. Use a light weight.'},
+ {name:'Dumbbell biceps curl',group:'Arms',equipment:'Dumbbell',dose:'2 sets × 10–12 reps',how:'Keep elbows close to your sides. Curl the weights without swinging, then lower slowly.'},
+ {name:'Triceps extension',group:'Arms',equipment:'Dumbbell',dose:'2 sets × 10 reps',how:'Use one light dumbbell with both hands overhead. Bend elbows carefully, then straighten without flaring them wide.'}
+];
+function renderExercises(){
+ const group=$('exerciseFilter').value,equipment=$('equipmentFilter').value;
+ const list=EXERCISES.filter(x=>(group==='all'||x.group===group)&&(equipment==='all'||x.equipment===equipment));
+ $('exerciseList').innerHTML=list.map((x,i)=>'<div class="exercise-card"><div class="exercise-meta">'+esc(x.group.toUpperCase())+' · '+esc(x.equipment.toUpperCase())+'</div><h4>'+esc(x.name)+'</h4><strong class="tiny">'+esc(x.dose)+'</strong><p>'+esc(x.how)+'</p><button class="text-btn" data-exercise="'+esc(x.name)+'">Log this exercise +</button></div>').join('')||'<p class="muted">No exercises match those filters.</p>';
+}
+function renderWorkoutHistory(){
+ const items=data.logs.filter(x=>x.type==='workout').slice().reverse();
+ $('workoutHistory').innerHTML=items.map(x=>'<div class="recent-item"><span>'+esc(x.date+' · '+x.label)+'</span><strong>'+esc(x.detail)+'</strong></div>').join('')||'<p class="muted">No workouts logged yet.</p>';
+}
+function renderFoodDiary(){
+ const items=dayLogs().filter(x=>x.type==='food');
+ $('foodDayTotal').textContent=fmt(items.reduce((n,x)=>n+(Number(x.cal)||0),0))+' kcal';
+ $('foodDiary').innerHTML=items.slice().reverse().map(x=>'<div class="recent-item"><span>'+esc(x.label)+'<small> · '+esc(x.amountLabel||'')+'</small></span><strong>'+fmt(x.cal)+' kcal</strong></div>').join('')||'<p class="muted">Nothing logged yet.</p>';
+}
+function renderProgress(){
+ const weights=data.logs.filter(x=>x.type==='weight').slice().sort((a,b)=>a.date.localeCompare(b.date));
+ $('progressWeightCount').textContent=weights.length+' entries';
+ $('progressLatest').textContent=weights.length?weights[weights.length-1].weight+' lb':'—';
+ $('progressGoal').textContent=(data.settings.goal||180)+' lb';
+ $('progressChange').textContent=weights.length>1?((weights[weights.length-1].weight-weights[0].weight)>0?'+':'')+(weights[weights.length-1].weight-weights[0].weight).toFixed(1)+' lb':'—';
+ $('weightHistory').innerHTML=weights.slice().reverse().map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+esc(x.weight)+' lb</strong></div>').join('')||'<p class="muted">Log your first weigh-in to start your history.</p>';
+ const measures=data.logs.filter(x=>x.type==='weight'&&Number(x.waist)>0).slice().reverse();
+ $('measurementHistory').innerHTML=measures.map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+esc(x.waist)+' in</strong></div>').join('')||'<p class="muted">No measurements recorded yet.</p>';
+}
+function renderMore(){
+ $('moreWaterCount').textContent=data.water.count+' / 8';
+ $('moreWaterGlasses').innerHTML=$('waterGlasses').innerHTML;
+ $('moreStepsValue').textContent=fmt(data.steps.count);
+ $('moreStepsInput').value=data.steps.count||'';
+ const sleeps=data.logs.filter(x=>x.type==='sleep').slice().reverse();
+ $('sleepHistory').innerHTML=sleeps.slice(0,5).map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+esc(x.sleep)+' hours</strong></div>').join('')||'<p class="muted">No sleep entries yet.</p>';
+}
+function renderPages(){renderFoodDiary();renderWorkoutHistory();renderProgress();renderMore();}
+function nutritionTotals(){
+ const amount=Math.max(0,Number($('foodAmount').value)||0),factor=amount/100;
+ const cal=(Number($('foodCal').value)||0)*factor,p=(Number($('foodP').value)||0)*factor,c=(Number($('foodC').value)||0)*factor,f=(Number($('foodF').value)||0)*factor;
+ $('foodTotalCal').textContent=fmt(cal)+' kcal';$('foodTotalMacros').textContent='P '+p.toFixed(1)+'g · C '+c.toFixed(1)+'g · F '+f.toFixed(1)+'g';
+ return {cal:Math.round(cal*10)/10,p:Math.round(p*10)/10,c:Math.round(c*10)/10,f:Math.round(f*10)/10};
+}
+['foodAmount','foodCal','foodP','foodC','foodF'].forEach(id=>$(id).addEventListener('input',nutritionTotals));
+$('saveFood').onclick=()=>{
+ const name=$('foodName').value.trim(),amount=Number($('foodAmount').value),basis=$('foodBasis').value;
+ if(!name||!Number.isFinite(amount)||amount<=0){alert('Enter a food name and a valid amount.');return;}
+ const n=nutritionTotals(),item={type:'food',date:today(),label:name,detail:fmt(n.cal)+' kcal',...n,amountLabel:amount+' '+(basis==='100ml'?'ml':'g'),basis,amount};
+ data.logs.push(item);save();['foodName','foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=id==='foodName'?'':0);$('foodAmount').value=100;nutritionTotals();renderFoodDiary();
+};
+$('manualFood').onclick=()=>{['foodName'].forEach(id=>$(id).value='');['foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=0);$('foodAmount').value=100;nutritionTotals();};
+$('labelPhoto').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ $('labelPreview').src=URL.createObjectURL(file);$('labelPreview').hidden=false;
+ if(!window.Tesseract){$('ocrStatus').textContent='Text recognition is unavailable. Enter the values manually.';return;}
+ $('ocrStatus').textContent='Reading label…';
+ try{
+  const result=await Tesseract.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Reading label… '+Math.round((m.progress||0)*100)+'%';}});
+  const lines=result.data.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const read=(patterns)=>{for(const line of lines){if(patterns.test(line)){const match=line.match(/([0-9]+(?:[.,][0-9]+)?)/);if(match)return Number(match[1].replace(',','.'));}}return null;};
+  const readKcal=()=>{for(const line of lines){const match=line.match(/([0-9]+(?:[.,][0-9]+)?)\s*kcal/i);if(match)return Number(match[1].replace(',','.'));}return read(/calories/i);};
+  const cal=readKcal(),protein=read(/protein/i),carbs=read(/carbohydrate|carbs/i),fat=read(/fat(?!ty)/i);
+  if(cal!==null)$('foodCal').value=cal;if(protein!==null)$('foodP').value=protein;if(carbs!==null)$('foodC').value=carbs;if(fat!==null)$('foodF').value=fat;
+  $('ocrStatus').textContent='Scan complete. Check every value against the label; OCR may misread numbers or units.';
+  nutritionTotals();
+ }catch(err){$('ocrStatus').textContent='Could not read that image. Please enter the values manually.';}
+});
+$('exerciseFilter').onchange=renderExercises;$('equipmentFilter').onchange=renderExercises;
+$('exerciseList').addEventListener('click',e=>{const button=e.target.closest('[data-exercise]');if(!button)return;$('workoutName').value=button.dataset.exercise;$('workoutName').scrollIntoView({behavior:'smooth',block:'center'});});
+$('saveWorkout').onclick=()=>{
+ const name=$('workoutName').value.trim();if(!name){alert('Enter a workout name first.');return;}
+ const duration=Math.max(0,Number($('workoutDuration').value)||0);
+ data.logs.push({type:'workout',date:today(),label:name,duration,notes:$('workoutNotes').value,detail:duration+' min'});
+ $('workoutName').value='';$('workoutNotes').value='';save();renderWorkoutHistory();
+};
+$('logWeight').onclick=()=>openEntry('weight');$('logMeasurement').onclick=()=>openEntry('weight');$('logSleep').onclick=()=>openEntry('sleep');
+$('openSettings').onclick=()=>$('settingsDialog').showModal();
+$('exportMore').onclick=()=>$('exportData').click();
+$('moreWaterAdd').onclick=()=>$('waterAdd').click();
+$('moreStepsSave').onclick=()=>{$('stepsInput').value=$('moreStepsInput').value;$('stepsSave').click();};
+$('page-food').addEventListener('focusin',()=>nutritionTotals());
+
+$('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
  render();renderFast();
 }
 $('authModeToggle').onclick=()=>setAuthMode(getAccounts().length===0?true:$('authForm').dataset.mode!=='create');
@@ -117,7 +209,7 @@ function render(){
  if(data.water.date!==today())data.water={date:today(),count:0};$('waterCount').textContent=`${data.water.count} / 8`;$('waterGlasses').innerHTML=Array.from({length:8},(_,i)=>`<span class="glass ${i<data.water.count?'filled':''}">💧</span>`).join('');
  if(data.steps.date!==today())data.steps={date:today(),count:0};$('stepsValue').textContent=fmt(data.steps.count);$('stepsInput').value=data.steps.count||'';
  $('recentList').innerHTML=dayLogs().slice().reverse().slice(0,5).map(x=>`<div class="recent-item"><span>${esc(x.label)}</span><strong>${esc(x.detail)}</strong></div>`).join('')||'<p class="muted">Your entries will appear here.</p>';
- $('fastHours').value=data.fastHours||16;$('eatHours').value=data.eatHours||8;renderFast();validateFastSchedule(false);
+ $('fastHours').value=data.fastHours||16;$('eatHours').value=data.eatHours||8;renderFast();validateFastSchedule(false);renderPages();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderFast(){
@@ -138,7 +230,7 @@ function syncFastSchedule(changed){
  if(input.value.trim()===''||!Number.isInteger(value)||value<1||value>23){validateFastSchedule();return;}
  other.value=String(24-value);
  data.fastHours=Number($('fastHours').value);data.eatHours=Number($('eatHours').value);
- localStorage.setItem(KEY,JSON.stringify(data));
+ if(currentAccount&&accountKey)saveQueue=saveQueue.then(()=>persistCurrentAccount()).catch(console.error);
  validateFastSchedule();
 }
 $('fastHours').addEventListener('input',()=>syncFastSchedule('fastHours'));
@@ -171,7 +263,23 @@ $('entryForm').onsubmit=e=>{if(e.submitter?.value==='cancel')return;e.preventDef
  if(type==='sleep'){item.sleep=Number(v.sleep)||0;item.quality=Number(v.quality)||0;item.label='Sleep';item.detail=item.sleep+' hours'}
  data.logs.push(item);$('entryDialog').close();save();
 };
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab;if(['food','workout'].includes(t))openEntry(t);else if(t==='weight')openEntry('weight');else if(t==='sleep')openEntry('sleep');else if(t==='progress')showProgress();else if(t==='more')$('settingsDialog').showModal();document.querySelectorAll('.bottom-nav button').forEach(x=>x.classList.toggle('active',x===b))}));
+
+function showPage(name){
+ document.querySelectorAll('main>.page').forEach(page=>page.hidden=page.id!=='page-'+name);
+ document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));
+ window.scrollTo({top:0,behavior:'smooth'});
+ if(name==='food')renderFoodDiary();
+ if(name==='workout'){renderExercises();renderWorkoutHistory();}
+ if(name==='progress')renderProgress();
+ if(name==='more')renderMore();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+ const t=b.dataset.tab;
+ if(t==='weight'){showPage('progress');openEntry('weight');return;}
+ if(t==='sleep'){showPage('more');openEntry('sleep');return;}
+ if(['home','food','workout','progress','more'].includes(t))showPage(t);
+}));
+
 function showProgress(){const w=data.logs.filter(x=>x.type==='weight');alert('Weight entries: '+w.length+'\n'+(w.length?w.map(x=>x.date+': '+x.weight+' lb').join('\n'):'No weight entries yet.'))}
 $('settingsBtn').onclick=()=>$('settingsDialog').showModal();
 $('settingsDialog').querySelector('form').onsubmit=e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();data.settings={theme:$('themeSelect').value,cal:Number($('calTarget').value)||2140,p:Number($('pTarget').value)||160,c:Number($('cTarget').value)||220,f:Number($('fTarget').value)||70,goal:Number($('goalWeight').value)||180};$('settingsDialog').close();save()};
@@ -180,4 +288,5 @@ $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{
 $('clearData').onclick=()=>{if(confirm('Delete all fitness data in this profile? Your other profiles will not be affected. This cannot be undone.')){data=DEFAULT_DATA();save();$('settingsDialog').close()}};
 $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
 refreshAccountChoices();setAuthMode(getAccounts().length===0);timerInterval=setInterval(()=>{if(currentAccount)renderFast()},1000);
+showPage('home');
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
