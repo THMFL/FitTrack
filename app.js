@@ -1,12 +1,108 @@
 const $=id=>document.getElementById(id);
 const KEY='fittrack-v1';
+const ACCOUNTS_KEY='fittrack-accounts-v1';
+const DEFAULT_DATA=()=>({settings:{theme:'dark',cal:2140,p:160,c:220,f:70,goal:180},logs:[],water:{date:today(),count:0},steps:{date:today(),count:0},fast:null,fastHours:16,eatHours:8});
+let currentAccount=null,accountKey=null,saveQueue=Promise.resolve();
 const today=()=>new Date().toISOString().slice(0,10);
-let data=JSON.parse(localStorage.getItem(KEY)||'null')||{settings:{theme:'dark',cal:2140,p:160,c:220,f:70,goal:180},logs:[],water:{date:today(),count:0},steps:{date:today(),count:0},fast:null};
+let data=DEFAULT_DATA();
 let timerInterval;
+
+const bytesToB64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const b64ToBytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const getAccounts=()=>{try{return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)||'[]')}catch{return []}};
+const putAccounts=accounts=>localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accounts));
+async function deriveAccountKey(password,salt){
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptProfile(profile,key){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(profile)));
+ return {iv:bytesToB64(iv),ciphertext:bytesToB64(encrypted)};
+}
+async function decryptProfile(account,key){
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(account.iv)},key,b64ToBytes(account.ciphertext));
+ return JSON.parse(new TextDecoder().decode(plain));
+}
+function refreshAccountChoices(){
+ const select=$('authUsername'),accounts=getAccounts();
+ select.innerHTML=accounts.map(a=>'<option value="'+esc(a.username)+'">'+esc(a.username)+'</option>').join('');
+ $('usernameWrap').hidden=accounts.length===0;
+ if(!accounts.length){$('authTitle').textContent='Create your profile';$('authIntro').textContent='Set up your private FitTrack profile on this device.';setAuthMode(true);}
+}
+function setAuthMode(create){
+ $('authForm').dataset.mode=create?'create':'login';
+ $('authTitle').textContent=create?'Create your profile':'Welcome back';
+ $('authIntro').textContent=create?'Choose a username and password. Your data will be encrypted on this device.':'Log in to open your private FitTrack profile on this device.';
+ $('usernameWrap').hidden=create||getAccounts().length===0;
+ $('authUsername').required=!create&&getAccounts().length>0;
+ $('newUsernameWrap').hidden=!create;$('newUsername').required=create;
+ $('confirmPasswordWrap').hidden=!create;$('confirmPassword').required=create;
+ $('authSubmit').textContent=create?'Create profile':'Log in';
+ $('authModeToggle').textContent=create?'I already have a profile':'Create a new profile';
+ $('authPassword').value='';$('confirmPassword').value='';$('authMessage').textContent='';
+ $('authPassword').autocomplete=create?'new-password':'current-password';
+}
+async function persistCurrentAccount(){
+ if(!currentAccount||!accountKey)return;
+ const encrypted=await encryptProfile(data,accountKey),accounts=getAccounts();
+ const index=accounts.findIndex(a=>a.username.toLowerCase()===currentAccount.toLowerCase());
+ if(index<0)throw new Error('Profile not found');
+ accounts[index]={...accounts[index],...encrypted};putAccounts(accounts);
+}
+async function unlockAccount(username,password){
+ const account=getAccounts().find(a=>a.username.toLowerCase()===username.toLowerCase());
+ if(!account)throw new Error('Profile not found.');
+ const key=await deriveAccountKey(password,b64ToBytes(account.salt));
+ const profile=await decryptProfile(account,key);
+ if(!profile||!Array.isArray(profile.logs)||!profile.settings)throw new Error('Profile data is invalid.');
+ currentAccount=account.username;accountKey=key;data=profile;
+ if(!Number.isInteger(Number(data.fastHours))||!Number.isInteger(Number(data.eatHours))||Number(data.fastHours)+Number(data.eatHours)!==24){data.fastHours=16;data.eatHours=8;}
+ $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=currentAccount;
+ $('themeSelect').value=data.settings.theme||'dark';$('calTarget').value=data.settings.cal||2140;$('pTarget').value=data.settings.p||160;$('cTarget').value=data.settings.c||220;$('fTarget').value=data.settings.f||70;$('goalWeight').value=data.settings.goal||180;
+ render();renderFast();
+}
+async function createAccount(username,password){
+ const accounts=getAccounts();
+ if(accounts.some(a=>a.username.toLowerCase()===username.toLowerCase()))throw new Error('That username is already taken on this device.');
+ const salt=crypto.getRandomValues(new Uint8Array(16)),key=await deriveAccountKey(password,salt);
+ let initial=DEFAULT_DATA(),legacy=localStorage.getItem(KEY);
+ if(legacy){try{initial={...initial,...JSON.parse(legacy)}}catch{}}
+ const encrypted=await encryptProfile(initial,key);
+ accounts.push({username,salt:bytesToB64(salt),...encrypted});putAccounts(accounts);
+ if(legacy)localStorage.removeItem(KEY);
+ currentAccount=username;accountKey=key;data=initial;
+ $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=username;
+ $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
+ render();renderFast();
+}
+$('authModeToggle').onclick=()=>setAuthMode(getAccounts().length===0?true:$('authForm').dataset.mode!=='create');
+$('authForm').onsubmit=async e=>{
+ e.preventDefault();const create=$('authForm').dataset.mode==='create',password=$('authPassword').value;
+ $('authSubmit').disabled=true;$('authMessage').textContent=create?'Creating encrypted profile…':'Unlocking profile…';
+ try{
+  if(password.length<8)throw new Error('Use a password with at least 8 characters.');
+  if(create){
+   const username=$('newUsername').value.trim();
+   if(!/^[a-zA-Z0-9 _-]{3,24}$/.test(username))throw new Error('Username must be 3–24 characters (letters, numbers, spaces, _ or -).');
+   if(password!==$('confirmPassword').value)throw new Error('Your passwords do not match.');
+   await createAccount(username,password);
+  }else{
+   const username=$('authUsername').value;if(!username)throw new Error('Create a profile first.');
+   await unlockAccount(username,password);
+  }
+ }catch(err){$('authMessage').textContent=err.message==='OperationError'?'Incorrect password, or this profile data is damaged.':err.message;}
+ finally{$('authSubmit').disabled=false;}
+};
+$('logoutBtn').onclick=async()=>{
+ await saveQueue;currentAccount=null;accountKey=null;data=DEFAULT_DATA();
+ $('appShell').hidden=true;$('authScreen').hidden=false;refreshAccountChoices();setAuthMode(false);
+};
+
 // Keep the saved daily cycle valid: a fasting window plus an eating window equals 24 hours.
 const clampHours=value=>Math.max(1,Math.min(23,Math.round(Number(value)||1)));
 if(!Number.isFinite(Number(data.fastHours))||!Number.isFinite(Number(data.eatHours))||Number(data.fastHours)+Number(data.eatHours)!==24){data.fastHours=16;data.eatHours=8;}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function save(){render();if(currentAccount&&accountKey){saveQueue=saveQueue.then(()=>persistCurrentAccount()).catch(err=>{console.error(err);$('authMessage').textContent='Could not save your encrypted profile. Please export a backup.';});}}
 function dayLogs(){return data.logs.filter(x=>x.date===today())}
 function sum(key){return dayLogs().reduce((a,x)=>a+(Number(x[key])||0),0)}
 function fmt(n){return Math.round(n).toLocaleString('en-GB')}
@@ -81,7 +177,7 @@ $('settingsBtn').onclick=()=>$('settingsDialog').showModal();
 $('settingsDialog').querySelector('form').onsubmit=e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();data.settings={theme:$('themeSelect').value,cal:Number($('calTarget').value)||2140,p:Number($('pTarget').value)||160,c:Number($('cTarget').value)||220,f:Number($('fTarget').value)||70,goal:Number($('goalWeight').value)||180};$('settingsDialog').close();save()};
 $('settingsDialog').addEventListener('close',()=>{});
 $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fittrack-backup.json';a.click();URL.revokeObjectURL(url)};
-$('clearData').onclick=()=>{if(confirm('Delete all FitTrack data from this browser? This cannot be undone.')){localStorage.removeItem(KEY);location.reload()}};
+$('clearData').onclick=()=>{if(confirm('Delete all fitness data in this profile? Your other profiles will not be affected. This cannot be undone.')){data=DEFAULT_DATA();save();$('settingsDialog').close()}};
 $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
-render();timerInterval=setInterval(renderFast,1000);
+refreshAccountChoices();setAuthMode(getAccounts().length===0);timerInterval=setInterval(()=>{if(currentAccount)renderFast()},1000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
