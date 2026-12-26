@@ -9,9 +9,24 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-brand"><p class="eyebrow">YOUR PERSONAL FITNESS SPACE</p><h1>FitTrack<span>·</span></h1><p class="muted">Your goals. Your progress. Your space.</p></div>
+    <form id="authForm" class="auth-card">
+      <h2 id="authTitle">Welcome back</h2><p id="authIntro" class="muted">Log in to open your private FitTrack profile on this device.</p>
+      <label id="usernameWrap">Profile<select id="authUsername" required></select></label>
+      <label id="newUsernameWrap" hidden>Choose a username<input id="newUsername" type="text" minlength="3" maxlength="24" autocomplete="username" placeholder="e.g. Alex"></label>
+      <label>Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label>
+      <label id="confirmPasswordWrap" hidden>Confirm password<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Enter it again"></label>
+      <p id="authMessage" class="auth-message" aria-live="polite"></p>
+      <button class="primary full" id="authSubmit" type="submit">Log in</button>
+      <button class="secondary full" id="authModeToggle" type="button">Create a new profile</button>
+      <p class="tiny muted auth-footnote">Profiles are stored only in this browser. Your fitness data is encrypted with your password and is not uploaded to a server. If you forget your password, the encrypted data cannot be recovered, so keep a backup.</p>
+    </form>
+  </section>
+  <div id="appShell" hidden>
   <header class="topbar">
     <div><div class="eyebrow">YOUR PERSONAL FITNESS SPACE</div><h1>FitTrack<span>·</span></h1></div>
-    <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+    <div class="header-actions"><span id="profileName" class="profile-name"></span><button class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out">↪</button><button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button></div>
   </header>
 
   <main>
@@ -88,6 +103,7 @@
     </form>
   </dialog>
 
+  </div>
   <script src="app.js"></script>
 </body>
 </html>
