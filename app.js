@@ -143,7 +143,7 @@ $('labelPhoto').addEventListener('change',async e=>{
   const result=await Tesseract.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Reading label… '+Math.round((m.progress||0)*100)+'%';}});
   const lines=result.data.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const read=(patterns)=>{for(const line of lines){if(patterns.test(line)){const match=line.match(/([0-9]+(?:[.,][0-9]+)?)/);if(match)return Number(match[1].replace(',','.'));}}return null;};
-  const readKcal=()=>{for(const line of lines){const match=line.match(/([0-9]+(?:[.,][0-9]+)?)\\s*kcal/i);if(match)return Number(match[1].replace(',','.'));}return read(/calories/i);};
+  const readKcal=()=>{for(const line of lines){const match=line.match(/([0-9]+(?:[.,][0-9]+)?)\s*kcal/i);if(match)return Number(match[1].replace(',','.'));}return read(/calories/i);};
   const cal=readKcal(),protein=read(/protein/i),carbs=read(/carbohydrate|carbs/i),fat=read(/fat(?!ty)/i);
   if(cal!==null)$('foodCal').value=cal;if(protein!==null)$('foodP').value=protein;if(carbs!==null)$('foodC').value=carbs;if(fat!==null)$('foodF').value=fat;
   $('ocrStatus').textContent='Scan complete. Check every value against the label; OCR may misread numbers or units.';
