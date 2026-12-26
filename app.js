@@ -35,7 +35,9 @@ function setAuthMode(create){
  $('authTitle').textContent=create?'Create your profile':'Welcome back';
  $('authIntro').textContent=create?'Choose a username and password. Your data will be encrypted on this device.':'Log in to open your private FitTrack profile on this device.';
  $('usernameWrap').hidden=create||getAccounts().length===0;
- $('newUsernameWrap').hidden=!create;$('confirmPasswordWrap').hidden=!create;
+ $('authUsername').required=!create&&getAccounts().length>0;
+ $('newUsernameWrap').hidden=!create;$('newUsername').required=create;
+ $('confirmPasswordWrap').hidden=!create;$('confirmPassword').required=create;
  $('authSubmit').textContent=create?'Create profile':'Log in';
  $('authModeToggle').textContent=create?'I already have a profile':'Create a new profile';
  $('authPassword').value='';$('confirmPassword').value='';$('authMessage').textContent='';
@@ -74,7 +76,7 @@ async function createAccount(username,password){
  $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
  render();renderFast();
 }
-$('authModeToggle').onclick=()=>setAuthMode($('authForm').dataset.mode!=='create');
+$('authModeToggle').onclick=()=>setAuthMode(getAccounts().length===0?true:$('authForm').dataset.mode!=='create');
 $('authForm').onsubmit=async e=>{
  e.preventDefault();const create=$('authForm').dataset.mode==='create',password=$('authPassword').value;
  $('authSubmit').disabled=true;$('authMessage').textContent=create?'Creating encrypted profile…':'Unlocking profile…';
