@@ -128,8 +128,34 @@
 
     <section id="page-progress" class="page" hidden>
       <div class="page-heading"><p class="eyebrow">THE BIG PICTURE</p><h2>Your progress</h2><p class="muted">Look for trends, not day-to-day perfection.</p></div>
-      <article class="card"><div class="section-head"><h3>Weight journey</h3><span id="progressWeightCount" class="pill">0 entries</span></div><div class="progress-summary"><div><span class="muted">Latest</span><strong id="progressLatest">—</strong></div><div><span class="muted">Goal</span><strong id="progressGoal">180 lb</strong></div><div><span class="muted">Change</span><strong id="progressChange">—</strong></div></div><div id="weightHistory" class="recent-list"><p class="muted">Log your first weigh-in to start your history.</p></div><button class="secondary full" id="logWeight">＋ Log weight</button></article>
-      <article class="card"><div class="section-head"><h3>Measurements</h3><span class="pill">WAIST</span></div><p class="muted">Track waist measurements alongside weight.</p><div id="measurementHistory" class="recent-list"><p class="muted">No measurements recorded yet.</p></div><button class="secondary full" id="logMeasurement">＋ Log measurement</button></article>
+      <article class="card">
+        <div class="section-head"><h3>Weight journey</h3><span id="progressWeightCount" class="pill">0 entries</span></div>
+        <div class="progress-summary">
+          <div><span class="muted">Latest</span><strong id="progressLatest">—</strong></div>
+          <div><span class="muted">Goal</span><strong id="progressGoal">180 lb</strong></div>
+          <div><span class="muted">Change</span><strong id="progressChange">—</strong></div>
+        </div>
+        <div class="progress-goal-line"><span class="muted">Distance to goal</span><strong id="progressToGoal">—</strong></div>
+        <div id="weightChart" class="weight-chart-wrap"><p class="muted chart-empty">Your weight chart will appear after your first weigh-in.</p></div>
+        <button class="primary full" id="logWeight">＋ Log weight</button>
+        <div class="section-head history-heading"><h3>Recent weigh-ins</h3><span class="tiny muted">Latest 12</span></div>
+        <div id="weightHistory" class="recent-list"><p class="muted">Log your first weigh-in to start your history.</p></div>
+      </article>
+      <article class="card">
+        <div class="section-head"><h3>Last 7 days</h3><span class="pill">WEEKLY SNAPSHOT</span></div>
+        <div class="progress-summary weekly-summary">
+          <div><span class="muted">Average weight</span><strong id="progressWeeklyAverage">—</strong><small id="progressWeeklyCount">No weigh-ins yet</small></div>
+          <div><span class="muted">Workouts</span><strong id="progressWorkouts">0</strong><small>Sessions logged</small></div>
+          <div><span class="muted">Average sleep</span><strong id="progressSleep">—</strong><small>Per logged night</small></div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="section-head"><h3>Measurements</h3><span class="pill">WAIST</span></div>
+        <p class="muted">Track waist measurements alongside weight.</p>
+        <div class="measurement-highlight"><div><span class="muted">Latest waist</span><strong id="progressWaist">—</strong></div><span id="progressWaistChange" class="tiny muted">No measurements yet</span></div>
+        <div id="measurementHistory" class="recent-list"></div>
+        <button class="secondary full" id="logMeasurement">＋ Log measurement</button>
+      </article>
     </section>
 
     <section id="page-more" class="page" hidden>

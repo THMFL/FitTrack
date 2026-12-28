@@ -17,3 +17,14 @@
 .exercise-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.exercise-actions button{font-size:11px;padding:11px 8px;min-width:0}.exercise-how{margin-top:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.exercise-how p{font-size:12px;line-height:1.6;color:var(--text);margin:0 0 8px}.exercise-how p:last-child{margin-bottom:0}
 
 .video-frame{position:relative;width:100%;aspect-ratio:16/9;margin:12px 0 7px;background:#000;border-radius:12px;overflow:hidden}.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.video-link{display:inline-block;margin:4px 0 10px;color:var(--accent);font-size:12px;font-weight:700;text-decoration:none}.video-link:hover{text-decoration:underline}
+
+/* Progress dashboard */
+.weight-chart-wrap{width:100%;min-height:145px;margin:8px 0 4px;padding:8px 4px;background:var(--surface2);border-radius:14px;overflow:hidden}
+.weight-chart{display:block;width:100%;height:auto;overflow:visible}
+.chart-empty{padding:42px 12px;text-align:center}
+.progress-goal-line,.measurement-highlight{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;background:var(--surface2);border-radius:12px;font-size:12px}
+.progress-goal-line strong,.measurement-highlight strong{font:700 15px Manrope;color:var(--accent)}
+.history-heading{margin-top:20px;margin-bottom:8px}
+.weekly-summary>div{min-height:86px}
+.weekly-summary small{font-size:9px;line-height:1.35}
+.measurement-highlight{margin:12px 0}
