@@ -102,14 +102,38 @@ function renderFoodDiary(){
  $('foodDiary').innerHTML=items.slice().reverse().map(x=>'<div class="recent-item"><span>'+esc(x.label)+'<small> · '+esc(x.amountLabel||'')+'</small></span><strong>'+fmt(x.cal)+' kcal</strong></div>').join('')||'<p class="muted">Nothing logged yet.</p>';
 }
 function renderProgress(){
- const weights=data.logs.filter(x=>x.type==='weight').slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const weights=data.logs.filter(x=>x.type==='weight'&&Number(x.weight)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const latest=weights[weights.length-1],first=weights[0],goal=Number(data.settings.goal)||180;
  $('progressWeightCount').textContent=weights.length+' entries';
- $('progressLatest').textContent=weights.length?weights[weights.length-1].weight+' lb':'—';
- $('progressGoal').textContent=(data.settings.goal||180)+' lb';
- $('progressChange').textContent=weights.length>1?((weights[weights.length-1].weight-weights[0].weight)>0?'+':'')+(weights[weights.length-1].weight-weights[0].weight).toFixed(1)+' lb':'—';
- $('weightHistory').innerHTML=weights.slice().reverse().map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+esc(x.weight)+' lb</strong></div>').join('')||'<p class="muted">Log your first weigh-in to start your history.</p>';
- const measures=data.logs.filter(x=>x.type==='weight'&&Number(x.waist)>0).slice().reverse();
- $('measurementHistory').innerHTML=measures.map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+esc(x.waist)+' in</strong></div>').join('')||'<p class="muted">No measurements recorded yet.</p>';
+ $('progressLatest').textContent=latest?Number(latest.weight).toFixed(1)+' lb':'—';
+ $('progressGoal').textContent=goal+' lb';
+ const change=latest&&first?Number(latest.weight)-Number(first.weight):null;
+ $('progressChange').textContent=change===null?'—':(change>0?'+':'')+change.toFixed(1)+' lb';
+ $('progressToGoal').textContent=latest?Math.abs(Number(latest.weight)-goal).toFixed(1)+' lb '+(Number(latest.weight)>goal?'to lose':Number(latest.weight)<goal?'below goal':'at goal'):'—';
+ const cutoff=new Date();cutoff.setDate(cutoff.getDate()-6);const cutoffDate=cutoff.toISOString().slice(0,10);
+ const recentWeights=weights.filter(x=>x.date>=cutoffDate);
+ const avg=recentWeights.length?recentWeights.reduce((n,x)=>n+Number(x.weight),0)/recentWeights.length:null;
+ $('progressWeeklyAverage').textContent=avg===null?'—':avg.toFixed(1)+' lb';
+ $('progressWeeklyCount').textContent=recentWeights.length?recentWeights.length+' weigh-in'+(recentWeights.length===1?'':'s')+' in last 7 days':'No weigh-ins in last 7 days';
+ const weekLogs=data.logs.filter(x=>x.date>=cutoffDate);
+ $('progressWorkouts').textContent=weekLogs.filter(x=>x.type==='workout').length;
+ const sleep=weekLogs.filter(x=>x.type==='sleep'&&Number(x.sleep)>0);
+ $('progressSleep').textContent=sleep.length?(sleep.reduce((n,x)=>n+Number(x.sleep),0)/sleep.length).toFixed(1)+'h':'—';
+ const measures=weights.filter(x=>Number(x.waist)>0);
+ const latestWaist=measures[measures.length-1],firstWaist=measures[0];
+ $('progressWaist').textContent=latestWaist?Number(latestWaist.waist).toFixed(1)+' in':'—';
+ $('progressWaistChange').textContent=measures.length>1?((Number(latestWaist.waist)-Number(firstWaist.waist)>0?'+':'')+(Number(latestWaist.waist)-Number(firstWaist.waist)).toFixed(1)+' in since first'): 'Log more measurements to see change';
+ $('weightHistory').innerHTML=weights.slice().reverse().slice(0,12).map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+Number(x.weight).toFixed(1)+' lb</strong></div>').join('')||'<p class="muted">Log your first weigh-in to start your history.</p>';
+ $('measurementHistory').innerHTML=measures.slice().reverse().map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+Number(x.waist).toFixed(1)+' in</strong></div>').join('')||'<p class="muted">No measurements recorded yet.</p>';
+ const chart=$('weightChart');
+ if(!weights.length){chart.innerHTML='<p class="muted chart-empty">Your weight chart will appear after your first weigh-in.</p>';return;}
+ const points=weights.slice(-12),vals=points.map(x=>Number(x.weight)),min=Math.min(...vals,goal),max=Math.max(...vals,goal),span=Math.max(2,max-min),low=min-span*.12,high=max+span*.12;
+ const x=i=>points.length===1?160:18+i*(284/(points.length-1)),y=v=>12+(high-v)/(high-low)*104;
+ const coords=points.map((p,i)=>x(i)+','+y(Number(p.weight))).join(' ');
+ const goalVisible=goal>=low&&goal<=high,goalY=y(goal);
+ const circles=points.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(Number(p.weight))+'" r="3.5" fill="var(--accent)"><title>'+esc(p.date)+': '+Number(p.weight).toFixed(1)+' lb</title></circle>').join('');
+ const firstLabel=points[0].date.slice(5),lastLabel=points[points.length-1].date.slice(5);
+ chart.innerHTML='<svg class="weight-chart" viewBox="0 0 320 150" role="img" aria-label="Weight trend from '+esc(points[0].date)+' to '+esc(points[points.length-1].date)+'"><line x1="18" y1="116" x2="302" y2="116" stroke="var(--line)"/>'+(goalVisible?'<line x1="18" y1="'+goalY+'" x2="302" y2="'+goalY+'" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="300" y="'+(goalY-5)+'" text-anchor="end" fill="var(--muted)" font-size="8">Goal '+goal+' lb</text>':'')+'<polyline points="'+coords+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+circles+'<text x="18" y="140" fill="var(--muted)" font-size="9">'+esc(firstLabel)+'</text><text x="302" y="140" text-anchor="end" fill="var(--muted)" font-size="9">'+esc(lastLabel)+'</text></svg>';
 }
 function renderMore(){
  $('moreWaterCount').textContent=data.water.count+' glasses';
