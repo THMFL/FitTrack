@@ -119,7 +119,7 @@ function renderProgress(){
  $('progressWorkouts').textContent=weekLogs.filter(x=>x.type==='workout').length;
  const sleep=weekLogs.filter(x=>x.type==='sleep'&&Number(x.sleep)>0);
  $('progressSleep').textContent=sleep.length?(sleep.reduce((n,x)=>n+Number(x.sleep),0)/sleep.length).toFixed(1)+'h':'—';
- const measures=weights.filter(x=>Number(x.waist)>0);
+ const measures=data.logs.filter(x=>x.type==='weight'&&Number(x.waist)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
  const latestWaist=measures[measures.length-1],firstWaist=measures[0];
  $('progressWaist').textContent=latestWaist?Number(latestWaist.waist).toFixed(1)+' in':'—';
  $('progressWaistChange').textContent=measures.length>1?((Number(latestWaist.waist)-Number(firstWaist.waist)>0?'+':'')+(Number(latestWaist.waist)-Number(firstWaist.waist)).toFixed(1)+' in since first'): 'Log more measurements to see change';
