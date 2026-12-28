@@ -102,7 +102,7 @@ function renderFoodDiary(){
  $('foodDayTotal').textContent=fmt(totals.cal)+' kcal';
  $('foodDayMacros').textContent='Protein '+totals.p.toFixed(1)+'g · Carbs '+totals.c.toFixed(1)+'g · Fat '+totals.f.toFixed(1)+'g';
  $('foodDiary').innerHTML=items.slice().reverse().map(x=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.amountLabel||'')+' · '+fmt(x.cal)+' kcal</small><small class="muted">P '+(Number(x.p)||0).toFixed(1)+'g · C '+(Number(x.c)||0).toFixed(1)+'g · F '+(Number(x.f)||0).toFixed(1)+'g</small></div><button class="icon-btn food-delete" type="button" data-food-delete="'+data.logs.indexOf(x)+'" aria-label="Delete '+esc(x.label)+'">×</button></div>').join('')||'<p class="muted">Nothing logged yet.</p>';
- $('savedFoods').innerHTML=(data.savedFoods||[]).map((x,i)=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+fmt(x.cal)+' kcal · P '+(Number(x.p)||0)+'g · C '+(Number(x.c)||0)+'g · F '+(Number(x.f)||0)+'g per 100'+(x.basis==='100ml'?' ml':' g')+'</small></div><div class="food-saved-actions"><button class="secondary food-quick-add" type="button" data-food-add=""+i+"">＋ Add</button><button class="icon-btn food-delete" type="button" data-food-remove=""+i+"" aria-label="Remove '+esc(x.label)+' from saved foods">×</button></div></div>').join('')||'<p class="muted">No saved foods yet. Add a food below, then tap “Save food for later”.</p>';
+ $('savedFoods').innerHTML=(data.savedFoods||[]).map((x,i)=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+fmt(x.cal)+' kcal · P '+(Number(x.p)||0)+'g · C '+(Number(x.c)||0)+'g · F '+(Number(x.f)||0)+'g per 100'+(x.basis==='100ml'?' ml':' g')+'</small></div><div class="food-saved-actions"><button class="secondary food-quick-add" type="button" data-food-add="'+i+'">＋ Add</button><button class="icon-btn food-delete" type="button" data-food-remove="'+i+'" aria-label="Remove '+esc(x.label)+' from saved foods">×</button></div></div>').join('')||'<p class="muted">No saved foods yet. Add a food below, then tap “Save food for later”.</p>';
 }
 function renderProgress(){
  const weights=data.logs.filter(x=>x.type==='weight'&&Number(x.weight)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -160,7 +160,8 @@ function currentFoodTemplate(){
 function addFoodLog(template,amount){
  const factor=amount/100,cal=Math.round(template.cal*factor*10)/10,p=Math.round(template.p*factor*10)/10,c=Math.round(template.c*factor*10)/10,f=Math.round(template.f*factor*10)/10;
  data.logs.push({type:'food',date:today(),label:template.label,detail:fmt(cal)+' kcal',cal,p,c,f,amount,basis:template.basis,amountLabel:amount+' '+(template.basis==='100ml'?'ml':'g')});
- save();
+ // Refresh the Food page and dashboard synchronously before encrypted storage completes.
+ render();
 }
 let labelPhotoUrl=null;
 function clearLabelPhoto(){
@@ -182,10 +183,10 @@ $('saveFood').onclick=async()=>{
  button.disabled=true;button.textContent='Adding…';
  try{
   addFoodLog(template,amount);
-  await save();
+  const saved=await save();
   resetFoodFields();
   clearLabelPhoto();
-  $('foodSaveStatus').textContent='Added to today’s diary.';
+  $('foodSaveStatus').textContent=saved?'Added to today’s diary.':'Added on screen, but not saved to this device. Please try again.';
  }finally{button.disabled=false;button.textContent="Add to today's diary";}
 };
 $('saveFoodFavourite').onclick=async()=>{
@@ -196,15 +197,16 @@ $('saveFoodFavourite').onclick=async()=>{
  try{
   const existing=(data.savedFoods||[]).findIndex(x=>x.label.toLowerCase()===template.label.toLowerCase()&&x.basis===template.basis);
   if(existing>=0)data.savedFoods[existing]=template;else data.savedFoods.push(template);
-  await save();
-  $('foodSaveStatus').textContent=(existing>=0?'Updated':'Saved')+' “'+template.label+'” in Saved foods below.';
+  renderFoodDiary();
+  const saved=await save();
+  $('foodSaveStatus').textContent=saved?(existing>=0?'Updated':'Saved')+' “'+template.label+'” in Saved foods below.':'Could not save this food to your profile. Please try again.';
  }finally{button.disabled=false;}
 };
 $('savedFoods').addEventListener('click',async e=>{
  const remove=e.target.closest('[data-food-remove]');
  if(remove){
   const index=Number(remove.dataset.foodRemove),item=data.savedFoods?.[index];if(!item)return;
-  data.savedFoods.splice(index,1);await save();$('foodSaveStatus').textContent='Removed from saved foods.';return;
+  data.savedFoods.splice(index,1);renderFoodDiary();const saved=await save();$('foodSaveStatus').textContent=saved?'Removed from saved foods.':'Could not save that change. Please try again.';return;
  }
  const button=e.target.closest('[data-food-add]');if(!button)return;
  const item=data.savedFoods?.[Number(button.dataset.foodAdd)];if(!item)return;
@@ -299,15 +301,17 @@ const clampHours=value=>Math.max(1,Math.min(23,Math.round(Number(value)||1)));
 if(!Number.isFinite(Number(data.fastHours))||!Number.isFinite(Number(data.eatHours))||Number(data.fastHours)+Number(data.eatHours)!==24){data.fastHours=16;data.eatHours=8;}
 function save(){
  render();
- if(currentAccount&&accountKey){
-  saveQueue=saveQueue.then(()=>persistCurrentAccount()).catch(err=>{
-   console.error(err);
-   const message='Could not save your encrypted profile. Please export a backup.';
-   $('authMessage').textContent=message;
-   if($('foodSaveStatus'))$('foodSaveStatus').textContent=message;
-  });
- }
- return saveQueue;
+ if(!currentAccount||!accountKey)return Promise.resolve(true);
+ // Recover the queue after an earlier failure, but report this save's own result.
+ const pending=saveQueue.catch(()=>{}).then(()=>persistCurrentAccount());
+ saveQueue=pending;
+ return pending.then(()=>true).catch(err=>{
+  console.error('FitTrack profile save failed:',err);
+  const message='Could not save your encrypted profile. Check device storage and try again.';
+  $('authMessage').textContent=message;
+  if($('foodSaveStatus'))$('foodSaveStatus').textContent=message;
+  return false;
+ });
 }
 function dayLogs(){return data.logs.filter(x=>x.date===today())}
 function sum(key){return dayLogs().reduce((a,x)=>a+(Number(x[key])||0),0)}
