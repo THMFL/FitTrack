@@ -160,7 +160,9 @@ function currentFoodTemplate(){
 function addFoodLog(template,amount){
  const factor=amount/100,cal=Math.round(template.cal*factor*10)/10,p=Math.round(template.p*factor*10)/10,c=Math.round(template.c*factor*10)/10,f=Math.round(template.f*factor*10)/10;
  data.logs.push({type:'food',date:today(),label:template.label,detail:fmt(cal)+' kcal',cal,p,c,f,amount,basis:template.basis,amountLabel:amount+' '+(template.basis==='100ml'?'ml':'g')});
- // Refresh the Food page and dashboard synchronously before encrypted storage completes.
+ // Update the Food page's nutrition totals and diary directly; do not rely on
+ // the dashboard render cycle to refresh this separate page.
+ renderFoodDiary();
  render();
 }
 let labelPhotoUrl=null;
@@ -212,7 +214,7 @@ $('savedFoods').addEventListener('click',async e=>{
  const item=data.savedFoods?.[Number(button.dataset.foodAdd)];if(!item)return;
  const amount=Number(prompt('How much did you have? Enter '+(item.basis==='100ml'?'ml':'g')+'.','100'));
  if(!Number.isFinite(amount)||amount<=0)return;
- addFoodLog(item,amount);await save();
+ addFoodLog(item,amount);renderFoodDiary();await save();
  $('foodSaveStatus').textContent='Added '+item.label+' to today’s diary.';
 });
 $('foodDiary').addEventListener('click',async e=>{
@@ -220,7 +222,7 @@ $('foodDiary').addEventListener('click',async e=>{
  const index=Number(button.dataset.foodDelete),item=data.logs[index];
  if(!item||item.type!=='food')return;
  if(!confirm('Remove '+item.label+' from today’s diary?'))return;
- data.logs.splice(index,1);await save();
+ data.logs.splice(index,1);renderFoodDiary();await save();
 });
 $('manualFood').onclick=()=>{
  resetFoodFields();clearLabelPhoto();$('foodSaveStatus').textContent='';
