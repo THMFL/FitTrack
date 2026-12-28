@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const KEY='fittrack-v1';
 const ACCOUNTS_KEY='fittrack-accounts-v1';
-const DEFAULT_DATA=()=>({settings:{theme:'dark',cal:2140,p:160,c:220,f:70,goal:180},logs:[],water:{date:today(),count:0},steps:{date:today(),count:0},fast:null,fastHours:16,eatHours:8});
+const DEFAULT_DATA=()=>({settings:{theme:'dark',cal:2140,p:160,c:220,f:70,goal:180},logs:[],savedFoods:[],water:{date:today(),count:0},steps:{date:today(),count:0},fast:null,fastHours:16,eatHours:8});
 let currentAccount=null,accountKey=null,saveQueue=Promise.resolve();
 const today=()=>new Date().toISOString().slice(0,10);
 let data=DEFAULT_DATA();
@@ -56,7 +56,7 @@ async function unlockAccount(username,password){
  const key=await deriveAccountKey(password,b64ToBytes(account.salt));
  const profile=await decryptProfile(account,key);
  if(!profile||!Array.isArray(profile.logs)||!profile.settings)throw new Error('Profile data is invalid.');
- currentAccount=account.username;accountKey=key;data=profile;
+ currentAccount=account.username;accountKey=key;data=profile;if(!Array.isArray(data.savedFoods))data.savedFoods=[];
  if(!Number.isInteger(Number(data.fastHours))||!Number.isInteger(Number(data.eatHours))||Number(data.fastHours)+Number(data.eatHours)!==24){data.fastHours=16;data.eatHours=8;}
  $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=currentAccount;
  $('themeSelect').value=data.settings.theme||'dark';$('calTarget').value=data.settings.cal||2140;$('pTarget').value=data.settings.p||160;$('cTarget').value=data.settings.c||220;$('fTarget').value=data.settings.f||70;$('goalWeight').value=data.settings.goal||180;
@@ -71,7 +71,7 @@ async function createAccount(username,password){
  const encrypted=await encryptProfile(initial,key);
  accounts.push({username,salt:bytesToB64(salt),...encrypted});putAccounts(accounts);
  if(legacy)localStorage.removeItem(KEY);
- currentAccount=username;accountKey=key;data=initial;
+ currentAccount=username;accountKey=key;data=initial;if(!Array.isArray(data.savedFoods))data.savedFoods=[];
  $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=username;
  
 const EXERCISES=[
@@ -98,8 +98,11 @@ function renderWorkoutHistory(){
 }
 function renderFoodDiary(){
  const items=dayLogs().filter(x=>x.type==='food');
- $('foodDayTotal').textContent=fmt(items.reduce((n,x)=>n+(Number(x.cal)||0),0))+' kcal';
- $('foodDiary').innerHTML=items.slice().reverse().map(x=>'<div class="recent-item"><span>'+esc(x.label)+'<small> · '+esc(x.amountLabel||'')+'</small></span><strong>'+fmt(x.cal)+' kcal</strong></div>').join('')||'<p class="muted">Nothing logged yet.</p>';
+ const totals=items.reduce((n,x)=>({cal:n.cal+(Number(x.cal)||0),p:n.p+(Number(x.p)||0),c:n.c+(Number(x.c)||0),f:n.f+(Number(x.f)||0)}),{cal:0,p:0,c:0,f:0});
+ $('foodDayTotal').textContent=fmt(totals.cal)+' kcal';
+ $('foodDayMacros').textContent='Protein '+totals.p.toFixed(1)+'g · Carbs '+totals.c.toFixed(1)+'g · Fat '+totals.f.toFixed(1)+'g';
+ $('foodDiary').innerHTML=items.slice().reverse().map(x=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.amountLabel||'')+' · '+fmt(x.cal)+' kcal</small><small class="muted">P '+(Number(x.p)||0).toFixed(1)+'g · C '+(Number(x.c)||0).toFixed(1)+'g · F '+(Number(x.f)||0).toFixed(1)+'g</small></div><button class="icon-btn food-delete" type="button" data-food-delete="'+data.logs.indexOf(x)+'" aria-label="Delete '+esc(x.label)+'">×</button></div>').join('')||'<p class="muted">Nothing logged yet.</p>';
+ $('savedFoods').innerHTML=(data.savedFoods||[]).map((x,i)=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+fmt(x.cal)+' kcal per 100'+(x.basis==='100ml'?' ml':' g')+'</small></div><button class="secondary food-quick-add" type="button" data-food-add="'+i+'">＋ Add</button></div>').join('')||'<p class="muted">Save foods you use often and they will appear here for quick logging.</p>';
 }
 function renderProgress(){
  const weights=data.logs.filter(x=>x.type==='weight'&&Number(x.weight)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -151,12 +154,43 @@ function nutritionTotals(){
  return {cal:Math.round(cal*10)/10,p:Math.round(p*10)/10,c:Math.round(c*10)/10,f:Math.round(f*10)/10};
 }
 ['foodAmount','foodCal','foodP','foodC','foodF'].forEach(id=>$(id).addEventListener('input',nutritionTotals));
+function currentFoodTemplate(){
+ return {label:$('foodName').value.trim(),basis:$('foodBasis').value,cal:Number($('foodCal').value)||0,p:Number($('foodP').value)||0,c:Number($('foodC').value)||0,f:Number($('foodF').value)||0};
+}
+function addFoodLog(template,amount){
+ const factor=amount/100,cal=Math.round(template.cal*factor*10)/10,p=Math.round(template.p*factor*10)/10,c=Math.round(template.c*factor*10)/10,f=Math.round(template.f*factor*10)/10;
+ data.logs.push({type:'food',date:today(),label:template.label,detail:fmt(cal)+' kcal',cal,p,c,f,amount,basis:template.basis,amountLabel:amount+' '+(template.basis==='100ml'?'ml':'g')});
+ save();
+}
 $('saveFood').onclick=()=>{
- const name=$('foodName').value.trim(),amount=Number($('foodAmount').value),basis=$('foodBasis').value;
- if(!name||!Number.isFinite(amount)||amount<=0){alert('Enter a food name and a valid amount.');return;}
- const n=nutritionTotals(),item={type:'food',date:today(),label:name,detail:fmt(n.cal)+' kcal',...n,amountLabel:amount+' '+(basis==='100ml'?'ml':'g'),basis,amount};
- data.logs.push(item);save();['foodName','foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=id==='foodName'?'':0);$('foodAmount').value=100;nutritionTotals();renderFoodDiary();
+ const template=currentFoodTemplate(),amount=Number($('foodAmount').value);
+ if(!template.label||!Number.isFinite(amount)||amount<=0){alert('Enter a food name and a valid amount.');return;}
+ addFoodLog(template,amount);
+ ['foodName','foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=id==='foodName'?'':0);
+ $('foodAmount').value=100;nutritionTotals();
 };
+$('saveFoodFavourite').onclick=()=>{
+ const template=currentFoodTemplate();
+ if(!template.label){alert('Enter a food name first.');return;}
+ const existing=(data.savedFoods||[]).findIndex(x=>x.label.toLowerCase()===template.label.toLowerCase()&&x.basis===template.basis);
+ if(existing>=0)data.savedFoods[existing]=template;else data.savedFoods.push(template);
+ save();$('foodSaveStatus').textContent='Saved to your favourites for quick logging.';
+};
+$('savedFoods').addEventListener('click',e=>{
+ const button=e.target.closest('[data-food-add]');if(!button)return;
+ const item=data.savedFoods?.[Number(button.dataset.foodAdd)];if(!item)return;
+ const amount=Number(prompt('How much did you have? Enter '+(item.basis==='100ml'?'ml':'g')+'.','100'));
+ if(!Number.isFinite(amount)||amount<=0)return;
+ addFoodLog(item,amount);
+});
+$('foodDiary').addEventListener('click',e=>{
+ const button=e.target.closest('[data-food-delete]');if(!button)return;
+ const index=Number(button.dataset.foodDelete),item=data.logs[index];
+ if(!item||item.type!=='food')return;
+ if(!confirm('Remove '+item.label+' from today’s diary?'))return;
+ data.logs.splice(index,1);save();
+});
+$('manualFood').onclick=()=>{['foodName'].forEach(id=>$(id).value='');['foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=0);$('foodAmount').value=100;$('foodSaveStatus').textContent='';nutritionTotals();};
 $('manualFood').onclick=()=>{['foodName'].forEach(id=>$(id).value='');['foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=0);$('foodAmount').value=100;nutritionTotals();};
 $('labelPhoto').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
