@@ -102,7 +102,7 @@ function renderFoodDiary(){
  $('foodDayTotal').textContent=fmt(totals.cal)+' kcal';
  $('foodDayMacros').textContent='Protein '+totals.p.toFixed(1)+'g · Carbs '+totals.c.toFixed(1)+'g · Fat '+totals.f.toFixed(1)+'g';
  $('foodDiary').innerHTML=items.slice().reverse().map(x=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.amountLabel||'')+' · '+fmt(x.cal)+' kcal</small><small class="muted">P '+(Number(x.p)||0).toFixed(1)+'g · C '+(Number(x.c)||0).toFixed(1)+'g · F '+(Number(x.f)||0).toFixed(1)+'g</small></div><button class="icon-btn food-delete" type="button" data-food-delete="'+data.logs.indexOf(x)+'" aria-label="Delete '+esc(x.label)+'">×</button></div>').join('')||'<p class="muted">Nothing logged yet.</p>';
- $('savedFoods').innerHTML=(data.savedFoods||[]).map((x,i)=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+fmt(x.cal)+' kcal per 100'+(x.basis==='100ml'?' ml':' g')+'</small></div><button class="secondary food-quick-add" type="button" data-food-add="'+i+'">＋ Add</button></div>').join('')||'<p class="muted">Save foods you use often and they will appear here for quick logging.</p>';
+ $('savedFoods').innerHTML=(data.savedFoods||[]).map((x,i)=>'<div class="food-log-item"><div><strong>'+esc(x.label)+'</strong><small>'+fmt(x.cal)+' kcal · P '+(Number(x.p)||0)+'g · C '+(Number(x.c)||0)+'g · F '+(Number(x.f)||0)+'g per 100'+(x.basis==='100ml'?' ml':' g')+'</small></div><div class="food-saved-actions"><button class="secondary food-quick-add" type="button" data-food-add=""+i+"">＋ Add</button><button class="icon-btn food-delete" type="button" data-food-remove=""+i+"" aria-label="Remove '+esc(x.label)+' from saved foods">×</button></div></div>').join('')||'<p class="muted">No saved foods yet. Add a food below, then tap “Save food for later”.</p>';
 }
 function renderProgress(){
  const weights=data.logs.filter(x=>x.type==='weight'&&Number(x.weight)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -162,40 +162,80 @@ function addFoodLog(template,amount){
  data.logs.push({type:'food',date:today(),label:template.label,detail:fmt(cal)+' kcal',cal,p,c,f,amount,basis:template.basis,amountLabel:amount+' '+(template.basis==='100ml'?'ml':'g')});
  save();
 }
-$('saveFood').onclick=()=>{
- const template=currentFoodTemplate(),amount=Number($('foodAmount').value);
+let labelPhotoUrl=null;
+function clearLabelPhoto(){
+ if(labelPhotoUrl){URL.revokeObjectURL(labelPhotoUrl);labelPhotoUrl=null;}
+ $('labelPreview').removeAttribute('src');
+ $('labelPreview').hidden=true;
+ $('labelPhoto').value='';
+ $('labelPhotoClear').hidden=true;
+}
+function resetFoodFields(){
+ $('foodName').value='';
+ ['foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=0);
+ $('foodAmount').value=100;
+ nutritionTotals();
+}
+$('saveFood').onclick=async()=>{
+ const button=$('saveFood'),template=currentFoodTemplate(),amount=Number($('foodAmount').value);
  if(!template.label||!Number.isFinite(amount)||amount<=0){alert('Enter a food name and a valid amount.');return;}
- addFoodLog(template,amount);
- ['foodName','foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=id==='foodName'?'':0);
- $('foodAmount').value=100;nutritionTotals();
+ button.disabled=true;button.textContent='Adding…';
+ try{
+  addFoodLog(template,amount);
+  await save();
+  resetFoodFields();
+  clearLabelPhoto();
+  $('foodSaveStatus').textContent='Added to today’s diary.';
+ }finally{button.disabled=false;button.textContent="Add to today's diary";}
 };
-$('saveFoodFavourite').onclick=()=>{
- const template=currentFoodTemplate();
+$('saveFoodFavourite').onclick=async()=>{
+ const button=$('saveFoodFavourite'),template=currentFoodTemplate();
  if(!template.label){alert('Enter a food name first.');return;}
- const existing=(data.savedFoods||[]).findIndex(x=>x.label.toLowerCase()===template.label.toLowerCase()&&x.basis===template.basis);
- if(existing>=0)data.savedFoods[existing]=template;else data.savedFoods.push(template);
- save();$('foodSaveStatus').textContent='Saved to your favourites for quick logging.';
+ if([template.cal,template.p,template.c,template.f].some(v=>!Number.isFinite(v)||v<0)){alert('Check the nutrition values before saving.');return;}
+ button.disabled=true;
+ try{
+  const existing=(data.savedFoods||[]).findIndex(x=>x.label.toLowerCase()===template.label.toLowerCase()&&x.basis===template.basis);
+  if(existing>=0)data.savedFoods[existing]=template;else data.savedFoods.push(template);
+  await save();
+  $('foodSaveStatus').textContent=(existing>=0?'Updated':'Saved')+' “'+template.label+'” in Saved foods below.';
+ }finally{button.disabled=false;}
 };
-$('savedFoods').addEventListener('click',e=>{
+$('savedFoods').addEventListener('click',async e=>{
+ const remove=e.target.closest('[data-food-remove]');
+ if(remove){
+  const index=Number(remove.dataset.foodRemove),item=data.savedFoods?.[index];if(!item)return;
+  data.savedFoods.splice(index,1);await save();$('foodSaveStatus').textContent='Removed from saved foods.';return;
+ }
  const button=e.target.closest('[data-food-add]');if(!button)return;
  const item=data.savedFoods?.[Number(button.dataset.foodAdd)];if(!item)return;
  const amount=Number(prompt('How much did you have? Enter '+(item.basis==='100ml'?'ml':'g')+'.','100'));
  if(!Number.isFinite(amount)||amount<=0)return;
- addFoodLog(item,amount);
+ addFoodLog(item,amount);await save();
+ $('foodSaveStatus').textContent='Added '+item.label+' to today’s diary.';
 });
-$('foodDiary').addEventListener('click',e=>{
+$('foodDiary').addEventListener('click',async e=>{
  const button=e.target.closest('[data-food-delete]');if(!button)return;
  const index=Number(button.dataset.foodDelete),item=data.logs[index];
  if(!item||item.type!=='food')return;
  if(!confirm('Remove '+item.label+' from today’s diary?'))return;
- data.logs.splice(index,1);save();
+ data.logs.splice(index,1);await save();
 });
-$('manualFood').onclick=()=>{['foodName'].forEach(id=>$(id).value='');['foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=0);$('foodAmount').value=100;$('foodSaveStatus').textContent='';nutritionTotals();};
-$('manualFood').onclick=()=>{['foodName'].forEach(id=>$(id).value='');['foodCal','foodP','foodC','foodF'].forEach(id=>$(id).value=0);$('foodAmount').value=100;nutritionTotals();};
+$('manualFood').onclick=()=>{
+ resetFoodFields();clearLabelPhoto();$('foodSaveStatus').textContent='';
+ $('ocrStatus').textContent='Your photo is processed in your browser. No image is uploaded.';
+};
+$('labelPhotoClear').onclick=()=>{
+ clearLabelPhoto();$('ocrStatus').textContent='Photo removed. Your scanned nutrition values are unchanged.';
+};
 $('labelPhoto').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
- $('labelPreview').src=URL.createObjectURL(file);$('labelPreview').hidden=false;
- if(!window.Tesseract){$('ocrStatus').textContent='Text recognition is unavailable. Enter the values manually.';return;}
+ if(labelPhotoUrl)URL.revokeObjectURL(labelPhotoUrl);
+ labelPhotoUrl=URL.createObjectURL(file);
+ $('labelPreview').src=labelPhotoUrl;$('labelPreview').hidden=false;$('labelPhotoClear').hidden=false;
+ if(!window.Tesseract){
+  $('ocrStatus').textContent='Text recognition is unavailable. Enter the values manually.';
+  clearLabelPhoto();return;
+ }
  $('ocrStatus').textContent='Reading label…';
  try{
   const result=await Tesseract.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Reading label… '+Math.round((m.progress||0)*100)+'%';}});
@@ -207,6 +247,7 @@ $('labelPhoto').addEventListener('change',async e=>{
   $('ocrStatus').textContent='Scan complete. Check every value against the label; OCR may misread numbers or units.';
   nutritionTotals();
  }catch(err){$('ocrStatus').textContent='Could not read that image. Please enter the values manually.';}
+ finally{clearLabelPhoto();}
 });
 $('exerciseFilter').onchange=renderExercises;$('equipmentFilter').onchange=renderExercises;
 $('exerciseList').addEventListener('click',e=>{
@@ -256,7 +297,18 @@ $('logoutBtn').onclick=async()=>{
 // Keep the saved daily cycle valid: a fasting window plus an eating window equals 24 hours.
 const clampHours=value=>Math.max(1,Math.min(23,Math.round(Number(value)||1)));
 if(!Number.isFinite(Number(data.fastHours))||!Number.isFinite(Number(data.eatHours))||Number(data.fastHours)+Number(data.eatHours)!==24){data.fastHours=16;data.eatHours=8;}
-function save(){render();if(currentAccount&&accountKey){saveQueue=saveQueue.then(()=>persistCurrentAccount()).catch(err=>{console.error(err);$('authMessage').textContent='Could not save your encrypted profile. Please export a backup.';});}}
+function save(){
+ render();
+ if(currentAccount&&accountKey){
+  saveQueue=saveQueue.then(()=>persistCurrentAccount()).catch(err=>{
+   console.error(err);
+   const message='Could not save your encrypted profile. Please export a backup.';
+   $('authMessage').textContent=message;
+   if($('foodSaveStatus'))$('foodSaveStatus').textContent=message;
+  });
+ }
+ return saveQueue;
+}
 function dayLogs(){return data.logs.filter(x=>x.date===today())}
 function sum(key){return dayLogs().reduce((a,x)=>a+(Number(x[key])||0),0)}
 function fmt(n){return Math.round(n).toLocaleString('en-GB')}
