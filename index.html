@@ -79,7 +79,8 @@
         <label>Take a photo or choose an image<input id="labelPhoto" type="file" accept="image/*" capture="environment"></label>
         <div id="ocrStatus" class="tiny muted" aria-live="polite">Your photo is processed in your browser. No image is uploaded.</div>
         <img id="labelPreview" class="label-preview" alt="Nutrition label preview" hidden>
-        <p class="tiny muted">OCR is a best-effort helper. Always check the values against the packet before saving.</p>
+        <button class="secondary full photo-clear" id="labelPhotoClear" type="button" hidden>Remove photo</button>
+        <p class="tiny muted">OCR is a best-effort helper. The photo is cleared automatically after scanning; always check the values before saving.</p>
       </article>
       <article class="card">
         <h3>Food details</h3>
