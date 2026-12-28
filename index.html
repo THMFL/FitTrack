@@ -96,9 +96,19 @@
         </div>
         <div class="nutrition-preview"><p class="eyebrow">TOTAL FOR THIS AMOUNT</p><div class="nutrition-totals"><strong id="foodTotalCal">0 kcal</strong><span id="foodTotalMacros">P 0g · C 0g · F 0g</span></div></div>
         <button class="primary full" id="saveFood">Add to today's diary</button>
+        <button class="secondary full" id="saveFoodFavourite">☆ Save food for later</button>
+        <p id="foodSaveStatus" class="tiny muted" aria-live="polite"></p>
         <button class="secondary full" id="manualFood">Clear fields</button>
       </article>
-      <article class="card"><div class="section-head"><h3>Today's food</h3><strong id="foodDayTotal">0 kcal</strong></div><div id="foodDiary" class="recent-list"><p class="muted">Nothing logged yet.</p></div></article>
+      <article class="card">
+        <div class="section-head"><h3>Today's nutrition</h3><strong id="foodDayTotal">0 kcal</strong></div>
+        <p id="foodDayMacros" class="tiny muted">Protein 0g · Carbs 0g · Fat 0g</p>
+        <div id="foodDiary" class="recent-list"><p class="muted">Nothing logged yet.</p></div>
+      </article>
+      <article class="card">
+        <div class="section-head"><h3>⭐ Saved foods</h3><span class="pill">QUICK ADD</span></div>
+        <div id="savedFoods" class="recent-list"><p class="muted">Save foods you use often and they will appear here for quick logging.</p></div>
+      </article>
     </section>
 
     <section id="page-workout" class="page" hidden>
