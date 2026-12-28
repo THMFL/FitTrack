@@ -36,3 +36,7 @@
 .food-log-item small{font-size:10px}
 .food-delete{padding:5px 11px;color:var(--danger);font-size:20px}
 .food-quick-add{flex:0 0 auto;padding:8px 12px;font-size:11px}
+.food-saved-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.food-saved-actions .food-quick-add{min-width:66px}
+.photo-clear{margin-top:4px}
+.food-log-item .food-delete{flex:0 0 auto}
