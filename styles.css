@@ -28,3 +28,11 @@
 .weekly-summary>div{min-height:86px}
 .weekly-summary small{font-size:9px;line-height:1.35}
 .measurement-highlight{margin:12px 0}
+
+/* Food diary and saved foods */
+.food-log-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.food-log-item>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.food-log-item strong{font-size:13px;overflow-wrap:anywhere}
+.food-log-item small{font-size:10px}
+.food-delete{padding:5px 11px;color:var(--danger);font-size:20px}
+.food-quick-add{flex:0 0 auto;padding:8px 12px;font-size:11px}
