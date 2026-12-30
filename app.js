@@ -96,15 +96,20 @@ const RECIPE_DB={
 };
 let activeRecipe=null;
 function pickRecipeIngredient(group){
+ const keyName=String(group).toLowerCase(),database=RECIPE_DB[keyName];
+ if(!database)throw new Error('Recipe ingredient group is unavailable: '+keyName);
  const keys=[...document.querySelectorAll('input[name="recipe'+group+'"]:checked')].map(x=>x.value);
- const all=Object.keys(RECIPE_DB[group]),pool=keys.length?keys:all,key=pool[Math.floor(Math.random()*pool.length)];
- const v=RECIPE_DB[group][key];return {name:v[0],g:v[1],cal:v[2],p:v[3],c:v[4],f:v[5]};
+ const all=Object.keys(database),pool=(keys.length?keys:all).filter(key=>database[key]);
+ if(!pool.length)throw new Error('Choose at least one '+keyName+' ingredient.');
+ const key=pool[Math.floor(Math.random()*pool.length)],v=database[key];
+ return {name:v[0],g:v[1],cal:v[2],p:v[3],c:v[4],f:v[5]};
 }
 function showRecipe(r){
  activeRecipe=r;
  $('recipeResult').innerHTML='<div class="recipe-output"><p class="eyebrow">YOUR GENERATED MEAL</p><h4>'+esc(r.name)+'</h4><div class="recipe-macros"><strong>'+Math.round(r.cal)+' kcal</strong><span>Protein '+Math.round(r.p)+'g · Carbs '+Math.round(r.c)+'g · Fat '+Math.round(r.f)+'g per serving</span></div><p class="tiny muted">Estimated values per serving; brands and cooking methods vary.</p><h4>Ingredients for '+r.servings+' serving(s)</h4><ul>'+r.ingredients.map(x=>'<li>'+x.g+'g '+esc(x.name)+'</li>').join('')+'</ul><h4>Method</h4><ol>'+r.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><div class="grid two"><button class="secondary" id="saveGeneratedRecipe" type="button">☆ Save recipe</button><button class="primary" id="logGeneratedRecipe" type="button">Add 1 serving to diary</button></div></div>';
 }
 function generateRecipe(){
+ try{
  const p=pickRecipeIngredient('Protein'),c=pickRecipeIngredient('Carb'),v=pickRecipeIngredient('Veg');
  const extras=[...document.querySelectorAll('input[name="recipeExtra"]:checked')].map(x=>RECIPE_DB.extra[x.value]).filter(Boolean).slice(0,2).map(x=>({name:x[0],g:x[1],cal:x[2],p:x[3],c:x[4],f:x[5]}));
  const focus=$('recipeGoal').value;
@@ -117,6 +122,10 @@ function generateRecipe(){
  const steps=style==='stir-fry'?['Prepare and chop the ingredients.','Cook the protein in a non-stick pan until safely cooked through.','Add vegetables and cook until tender-crisp.','Prepare the '+c.name.toLowerCase()+' according to the packet instructions.','Combine, season with herbs, spices or a little sauce, and serve.']:style==='tray'?['Heat oven to 200°C (180°C fan).','Prepare and chop the vegetables and carbohydrate.','Roast until tender, adding the protein as appropriate.','Ensure the protein is safely cooked through.','Season and serve.']:['Prepare the '+c.name.toLowerCase()+' according to the packet instructions.','Cook the protein in a pan until safely cooked through.','Steam, boil or pan-cook the vegetables until tender.','Add your selected extras and season to taste.','Arrange in a bowl and serve.'];
  if($('recipeTime').value==='quick')steps.push('Shortcut: use microwave rice or pre-chopped vegetables to save time.');
  showRecipe({name:title,servings,ingredients:parts.map(x=>({name:x.name,g:Math.round(x.g*servings)})),steps,cal:totals.cal,p:totals.p,c:totals.c,f:totals.f,createdAt:today()});
+ }catch(error){
+  console.error('FitTrack recipe generation failed:',error);
+  $('recipeResult').innerHTML='<p class="tiny" role="alert">Sorry, the meal could not be generated. Check your ingredient selections and try again.</p>';
+ }
 }
 function renderSavedRecipes(){
  const list=data.savedRecipes||[];$('savedRecipes').innerHTML=list.map((r,i)=>'<div class="food-log-item"><div><strong>'+esc(r.name)+'</strong><small>'+Math.round(r.cal)+' kcal · '+Math.round(r.p)+'g protein per serving</small></div><button class="secondary recipe-view" type="button" data-recipe-view="'+i+'">View</button></div>').join('')||'<p class="muted">Save a recipe to keep it here.</p>';
@@ -132,18 +141,34 @@ function renderWorkoutPlan(){
   const sessionDate=date.toISOString().slice(0,10),done=data.logs.some(x=>x.type==='workout'&&x.date===sessionDate&&x.label===d.name+' training plan');
   return '<div class="plan-day"><div class="section-head"><div><strong>'+esc(d.name)+'</strong><small>'+dateText+' · '+esc(p.time)+'</small></div><span class="pill">'+d.minutes+' min</span></div><ul>'+d.exercises.map(x=>'<li><strong>'+esc(x.name)+'</strong><span>'+x.sets+' sets × '+Math.max(5,Math.round(x.reps*scale))+' reps'+(x.side?' each side':'')+'</span><small>'+esc(x.how)+'</small></li>').join('')+'</ul><button class="secondary full plan-complete" data-plan-day="'+i+'" data-plan-date="'+sessionDate+'" type="button" '+(done?'disabled':'')+'>'+(done?'✓ Completed':'Mark session complete')+'</button></div>';
  }).join('');
- $('trainingPlanResult').innerHTML='<div class="plan-summary"><strong>Week '+week+' · '+(recovery?'Recovery week':week===1?'Foundation week':'Progressive training')+'</strong><span>Current weight: '+(latest?Number(latest.weight).toFixed(1)+' lb':'Not logged')+' · Target: '+goal+' lb</span><span>'+p.days.length+' training days · '+esc(p.level)+' · '+esc(p.equipment)+'</span></div>'+(due?'<div class="weekly-checkin"><strong>Weekly weigh-in</strong><p class="tiny muted">Log this week’s weight to keep your progress up to date.</p><button class="secondary full" id="planWeighIn" type="button">＋ Log weekly weight</button></div>':'')+(p.goal==='fat-loss'?'<div class="weekly-checkin"><strong>Optional daily movement</strong><p class="tiny muted">Aim for an easy '+walkMinutes+' minute walk on non-training days. This gradually builds by 5 minutes every two weeks, up to 30 minutes. Keep it comfortable and adjust for recovery.</p></div>':'')+'<p class="tiny muted">Rest days: take a break or choose gentle walking and mobility.</p>'+sessions+'<button class="secondary full" id="rebuildPlan" type="button">Update plan settings</button>';
+ $('trainingPlanResult').innerHTML='<p class="tiny muted" id="planSaveStatus">Your plan has been generated.</p><div class="plan-summary"><strong>Week '+week+' · '+(recovery?'Recovery week':week===1?'Foundation week':'Progressive training')+'</strong><span>Current weight: '+(latest?Number(latest.weight).toFixed(1)+' lb':'Not logged')+' · Target: '+goal+' lb</span><span>'+p.days.length+' training days · '+esc(p.level)+' · '+esc(p.equipment)+'</span></div>'+(due?'<div class="weekly-checkin"><strong>Weekly weigh-in</strong><p class="tiny muted">Log this week’s weight to keep your progress up to date.</p><button class="secondary full" id="planWeighIn" type="button">＋ Log weekly weight</button></div>':'')+(p.goal==='fat-loss'?'<div class="weekly-checkin"><strong>Optional daily movement</strong><p class="tiny muted">Aim for an easy '+walkMinutes+' minute walk on non-training days. This gradually builds by 5 minutes every two weeks, up to 30 minutes. Keep it comfortable and adjust for recovery.</p></div>':'')+'<p class="tiny muted">Rest days: take a break or choose gentle walking and mobility.</p>'+sessions+'<button class="secondary full" id="rebuildPlan" type="button">Update plan settings</button>';
 }
 function createTrainingPlan(){
+ try{
+ const button=$('generatePlan');button.disabled=true;button.textContent='Building your plan…';
  const count=Number($('planDays').value)||3,dayIndexes=[1,3,5,0,2,4].slice(0,count),equipment=$('planEquipment').value,level=$('planLevel').value,goal=$('planGoal').value,minutes=Number($('planMinutes').value)||30;
  const pool=EXERCISES.filter(x=>equipment==='none'?x.equipment==='Bodyweight':equipment==='basic'?['Bodyweight','Dumbbell'].includes(x.equipment):true);
  const wanted=goal==='muscle'||goal==='strength'?['Legs','Chest','Back','Shoulders','Arms','Core']:['Legs','Chest','Back','Core'];
  const days=dayIndexes.map((index,i)=>{
-  let candidates=pool.filter(x=>wanted.includes(x.group)),picked=candidates.filter((x,j)=>j%count===i).slice(0,4);if(!picked.length)picked=candidates.slice(i*2,i*2+4);
-  return {index,name:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][index],minutes,exercises:picked.map(x=>({name:x.name,how:x.how,sets:level==='beginner'?2:3,reps:level==='beginner'?8:10,side:/each side/.test(x.dose)}))};
+  const candidates=pool.filter(x=>wanted.includes(x.group));
+  const picked=candidates.filter((x,j)=>j%count===i).slice(0,4);
+  const fallback=candidates.slice(i*2,i*2+4);
+  const exercises=(picked.length?picked:fallback.length?fallback:candidates.slice(0,4));
+  return {index,name:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][index],minutes,exercises:exercises.map(x=>({name:x.name,how:x.how,sets:level==='beginner'?2:3,reps:level==='beginner'?8:10,side:/each side/.test(x.dose)}))};
  });
+ if(!days.length||days.some(day=>!day.exercises.length))throw new Error('No suitable exercises were found for these settings.');
  data.trainingPlan={goal,location:$('planLocation').value,equipment,level,minutes,time:$('planTime').value||'06:00',startDate:$('planStart').value||today(),days};
- save().then(renderWorkoutPlan);
+ renderWorkoutPlan();
+ save().then(saved=>{
+  const status=$('planSaveStatus');
+  if(status)status.textContent=saved?'Your plan is saved to this profile.':'Your plan is displayed, but could not be saved. Check device storage.';
+ }).catch(error=>{console.error('FitTrack plan save failed:',error);});
+ }catch(error){
+  console.error('FitTrack training plan generation failed:',error);
+  $('trainingPlanResult').innerHTML='<p class="tiny" role="alert">Sorry, your plan could not be generated. Please check the settings and try again.</p>';
+ }finally{
+  const button=$('generatePlan');button.disabled=false;button.textContent='Create my weekly plan';
+ }
 }
 $('generateRecipe').onclick=generateRecipe;
 $('recipeResult').addEventListener('click',async e=>{
