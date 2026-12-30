@@ -107,9 +107,11 @@ function showRecipe(r){
 function generateRecipe(){
  const p=pickRecipeIngredient('Protein'),c=pickRecipeIngredient('Carb'),v=pickRecipeIngredient('Veg');
  const extras=[...document.querySelectorAll('input[name="recipeExtra"]:checked')].map(x=>RECIPE_DB.extra[x.value]).filter(Boolean).slice(0,2).map(x=>({name:x[0],g:x[1],cal:x[2],p:x[3],c:x[4],f:x[5]}));
+ const focus=$('recipeGoal').value;
+ if(focus==='lower-calorie'){const ratio=.8;c.g=Math.round(c.g*ratio);for(const key of ['cal','p','c','f'])c[key]*=ratio;}
+ if(focus==='high-protein'){const ratio=1.2;p.g=Math.round(p.g*ratio);for(const key of ['cal','p','c','f'])p[key]*=ratio;}
  const parts=[p,c,v,...extras],servings=Number($('recipeServings').value)||1;
- let totals=parts.reduce((t,x)=>({cal:t.cal+x.cal,p:t.p+x.p,c:t.c+x.c,f:t.f+x.f}),{cal:0,p:0,c:0,f:0});
- const focus=$('recipeGoal').value;if(focus==='lower-calorie'){totals.cal*=.88;totals.p*=.95;}if(focus==='high-protein'){totals.p*=1.08;}
+ const totals=parts.reduce((t,x)=>({cal:t.cal+x.cal,p:t.p+x.p,c:t.c+x.c,f:t.f+x.f}),{cal:0,p:0,c:0,f:0});
  const style=$('recipeStyle').value==='any'?['bowl','stir-fry','tray'][Math.floor(Math.random()*3)]:$('recipeStyle').value;
  const title=p.name+' '+(style==='stir-fry'?'stir-fry':style==='tray'?'one-pan plate':'power bowl');
  const steps=style==='stir-fry'?['Prepare and chop the ingredients.','Cook the protein in a non-stick pan until safely cooked through.','Add vegetables and cook until tender-crisp.','Prepare the '+c.name.toLowerCase()+' according to the packet instructions.','Combine, season with herbs, spices or a little sauce, and serve.']:style==='tray'?['Heat oven to 200°C (180°C fan).','Prepare and chop the vegetables and carbohydrate.','Roast until tender, adding the protein as appropriate.','Ensure the protein is safely cooked through.','Season and serve.']:['Prepare the '+c.name.toLowerCase()+' according to the packet instructions.','Cook the protein in a pan until safely cooked through.','Steam, boil or pan-cook the vegetables until tender.','Add your selected extras and season to taste.','Arrange in a bowl and serve.'];
