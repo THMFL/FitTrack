@@ -125,9 +125,10 @@ function renderWorkoutPlan(){
  const weights=data.logs.filter(x=>x.type==='weight'&&Number(x.weight)>0),latest=weights[weights.length-1],goal=Number(data.settings.goal)||180;
  const due=!latest||Math.floor((Date.now()-new Date(latest.date+'T12:00:00').getTime())/86400000)>=7;
  const sessions=p.days.map((d,i)=>{
-  const date=new Date(start);date.setDate(date.getDate()+((d.index+7-start.getDay()+1)%7)+7*(week-1));
+  const date=new Date(start);date.setDate(date.getDate()+((d.index+7-start.getDay())%7)+7*(week-1));
   const dateText=date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  return '<div class="plan-day"><div class="section-head"><div><strong>'+esc(d.name)+'</strong><small>'+dateText+' · '+esc(p.time)+'</small></div><span class="pill">'+d.minutes+' min</span></div><ul>'+d.exercises.map(x=>'<li><strong>'+esc(x.name)+'</strong><span>'+x.sets+' sets × '+Math.max(5,Math.round(x.reps*scale))+' reps'+(x.side?' each side':'')+'</span><small>'+esc(x.how)+'</small></li>').join('')+'</ul><button class="secondary full plan-complete" data-plan-day="'+i+'" data-plan-date="'+date.toISOString().slice(0,10)+'" type="button">Mark session complete</button></div>';
+  const sessionDate=date.toISOString().slice(0,10),done=data.logs.some(x=>x.type==='workout'&&x.date===sessionDate&&x.label===d.name+' training plan');
+  return '<div class="plan-day"><div class="section-head"><div><strong>'+esc(d.name)+'</strong><small>'+dateText+' · '+esc(p.time)+'</small></div><span class="pill">'+d.minutes+' min</span></div><ul>'+d.exercises.map(x=>'<li><strong>'+esc(x.name)+'</strong><span>'+x.sets+' sets × '+Math.max(5,Math.round(x.reps*scale))+' reps'+(x.side?' each side':'')+'</span><small>'+esc(x.how)+'</small></li>').join('')+'</ul><button class="secondary full plan-complete" data-plan-day="'+i+'" data-plan-date="'+sessionDate+'" type="button" '+(done?'disabled':'')+'>'+(done?'✓ Completed':'Mark session complete')+'</button></div>';
  }).join('');
  $('trainingPlanResult').innerHTML='<div class="plan-summary"><strong>Week '+week+' · '+(recovery?'Recovery week':week===1?'Foundation week':'Progressive training')+'</strong><span>Current weight: '+(latest?Number(latest.weight).toFixed(1)+' lb':'Not logged')+' · Target: '+goal+' lb</span><span>'+p.days.length+' training days · '+esc(p.level)+' · '+esc(p.equipment)+'</span></div>'+(due?'<div class="weekly-checkin"><strong>Weekly weigh-in</strong><p class="tiny muted">Log this week’s weight to keep your progress up to date.</p><button class="secondary full" id="planWeighIn" type="button">＋ Log weekly weight</button></div>':'')+sessions+'<button class="secondary full" id="rebuildPlan" type="button">Update plan settings</button>';
 }
@@ -139,7 +140,7 @@ function createTrainingPlan(){
   let candidates=pool.filter(x=>wanted.includes(x.group)),picked=candidates.filter((x,j)=>j%count===i).slice(0,4);if(!picked.length)picked=candidates.slice(i*2,i*2+4);
   return {index,name:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][index],minutes,exercises:picked.map(x=>({name:x.name,how:x.how,sets:level==='beginner'?2:3,reps:level==='beginner'?8:10,side:/each side/.test(x.dose)}))};
  });
- data.trainingPlan={goal,equipment,level,minutes,time:$('planTime').value||'06:00',startDate:$('planStart').value||today(),days};
+ data.trainingPlan={goal,location:$('planLocation').value,equipment,level,minutes,time:$('planTime').value||'06:00',startDate:$('planStart').value||today(),days};
  save().then(renderWorkoutPlan);
 }
 $('generateRecipe').onclick=generateRecipe;
@@ -154,7 +155,8 @@ $('trainingPlanResult').addEventListener('click',async e=>{
  if(e.target.id==='rebuildPlan'){return;}
  const b=e.target.closest('[data-plan-day]');if(b){const d=data.trainingPlan.days[Number(b.dataset.planDay)];data.logs.push({type:'workout',date:b.dataset.planDate,label:d.name+' training plan',duration:d.minutes,detail:d.minutes+' min',notes:d.exercises.map(x=>x.name).join(', ')});await save();b.textContent='✓ Completed';b.disabled=true;}
 });
-\nfunction renderExercises(){
+
+function renderExercises(){
  const group=$('exerciseFilter').value,equipment=$('equipmentFilter').value;
  const list=EXERCISES.filter(x=>(group==='all'||x.group===group)&&(equipment==='all'||x.equipment===equipment));
  $('exerciseList').innerHTML=list.map((x,i)=>'<div class="exercise-card"><div class="exercise-meta">'+esc(x.group.toUpperCase())+' · '+esc(x.equipment.toUpperCase())+'</div><h4>'+esc(x.name)+'</h4><strong class="tiny">'+esc(x.dose)+'</strong><div class="exercise-actions"><button class="primary" type="button" data-exercise-log="'+esc(x.name)+'">Log this exercise</button><button class="secondary" type="button" data-exercise-how="'+i+'" aria-expanded="false">How to do this exercise</button></div><div class="exercise-how" data-exercise-instructions="'+i+'" hidden><p>'+esc(x.how)+'</p><div class="video-frame"><iframe data-video-id="'+esc(x.video)+'" title="How to do '+esc(x.name)+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><a class="video-link" href="https://www.youtube.com/watch?v='+esc(x.video)+'" target="_blank" rel="noopener noreferrer">Open this demonstration on YouTube ↗</a><p class="tiny muted">Start with a comfortable range and controlled movement. Stop if you feel pain, and choose a lighter option if needed.</p></div></div>').join('')||'<p class="muted">No exercises match those filters.</p>';
