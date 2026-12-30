@@ -40,3 +40,18 @@
 .food-saved-actions .food-quick-add{min-width:66px}
 .photo-clear{margin-top:4px}
 .food-log-item .food-delete{flex:0 0 auto}
+
+/* Meal generator and progressive training plan */
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.choice-grid label{display:flex;flex-direction:row;align-items:center;gap:7px;padding:8px;background:var(--surface2);border-radius:10px;font-size:11px;color:var(--text)}
+.choice-grid input{width:auto;accent-color:var(--accent)}
+.recipe-settings{margin:14px 0}.recipe-result,.plan-result{margin-top:15px}
+.recipe-output,.plan-day,.weekly-checkin,.plan-summary{padding:13px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;margin-top:10px}
+.recipe-output h4{font:700 15px Manrope;margin:12px 0 7px}.recipe-output ul,.recipe-output ol{padding-left:20px;font-size:12px;line-height:1.6}
+.recipe-macros{display:flex;flex-direction:column;gap:4px;padding:12px;background:var(--surface);border-radius:12px}
+.recipe-macros strong{font:800 22px Manrope;color:var(--accent)}.recipe-macros span,.plan-summary span{font-size:11px;color:var(--muted)}
+.plan-summary{display:flex;flex-direction:column;gap:7px}.plan-summary>strong{font:800 17px Manrope;color:var(--accent)}
+.plan-day ul{padding-left:18px;margin:8px 0}.plan-day li{padding:7px 0;font-size:12px}.plan-day li strong,.plan-day li span,.plan-day li small{display:block}
+.plan-day li span{color:var(--accent);font-size:11px;margin:3px 0}.plan-day li small{line-height:1.45}
+.weekly-checkin{border-color:var(--accent)}.plan-day .section-head small{display:block;margin-top:4px}
+@media(min-width:520px){.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
