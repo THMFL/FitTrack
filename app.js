@@ -87,6 +87,77 @@ const EXERCISES=[
  {name:'Dumbbell biceps curl',group:'Arms',equipment:'Dumbbell',dose:'2 sets × 10–12 reps',how:'Keep elbows close to your sides. Curl the weights without swinging, then lower slowly.',video:'ykJmrZ5v0Oo'},
  {name:'Triceps extension',group:'Arms',equipment:'Dumbbell',dose:'2 sets × 10 reps',how:'Use one light dumbbell with both hands overhead. Bend elbows carefully, then straighten without flaring them wide.',video:'T1EO7u2n7WU'}
 ];
+
+const RECIPE_DB={
+ protein:{chicken:['Chicken breast',160,264,50,0,6],turkey:['Turkey breast',160,216,46,0,2],beef:['Lean beef mince',150,255,39,0,10],pork:['Lean pork',150,216,39,0,6],tuna:['Tuna',130,150,33,0,1],salmon:['Salmon',140,291,31,0,18],eggs:['Eggs',2,144,13,1,10],tofu:['Firm tofu',180,259,31,5,15]},
+ carb:{rice:['Rice (dry)',65,234,5,51,1],potato:['Potatoes',220,169,4,38,0],sweetpotato:['Sweet potato',200,172,3,40,0],pasta:['Pasta (dry)',70,250,9,50,1],wrap:['Wholemeal wrap',65,190,6,31,5],couscous:['Couscous (dry)',65,244,8,50,1],noodles:['Noodles (dry)',65,230,8,45,2]},
+ veg:{broccoli:['Broccoli',100,34,3,7,0],peas:['Peas',80,65,4,12,0],pepper:['Peppers',80,25,1,5,0],spinach:['Spinach',60,14,2,2,0],carrot:['Carrots',80,33,1,8,0],tomato:['Tomatoes',100,18,1,4,0],onion:['Onion',50,20,1,5,0],mushroom:['Mushrooms',80,18,2,3,0]},
+ extra:{yogurt:['Greek yoghurt',40,24,4,1,0],cheese:['Cheese',20,80,5,0,7],oliveoil:['Olive oil',5,45,0,0,5],beans:['Mixed beans',60,70,5,12,0]}
+};
+let activeRecipe=null;
+function pickRecipeIngredient(group){
+ const keys=[...document.querySelectorAll('input[name="recipe'+group+'"]:checked')].map(x=>x.value);
+ const all=Object.keys(RECIPE_DB[group]),pool=keys.length?keys:all,key=pool[Math.floor(Math.random()*pool.length)];
+ const v=RECIPE_DB[group][key];return {name:v[0],g:v[1],cal:v[2],p:v[3],c:v[4],f:v[5]};
+}
+function showRecipe(r){
+ activeRecipe=r;
+ $('recipeResult').innerHTML='<div class="recipe-output"><p class="eyebrow">YOUR GENERATED MEAL</p><h4>'+esc(r.name)+'</h4><div class="recipe-macros"><strong>'+Math.round(r.cal)+' kcal</strong><span>Protein '+Math.round(r.p)+'g · Carbs '+Math.round(r.c)+'g · Fat '+Math.round(r.f)+'g per serving</span></div><p class="tiny muted">Estimated values per serving; brands and cooking methods vary.</p><h4>Ingredients for '+r.servings+' serving(s)</h4><ul>'+r.ingredients.map(x=>'<li>'+x.g+'g '+esc(x.name)+'</li>').join('')+'</ul><h4>Method</h4><ol>'+r.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><div class="grid two"><button class="secondary" id="saveGeneratedRecipe" type="button">☆ Save recipe</button><button class="primary" id="logGeneratedRecipe" type="button">Add 1 serving to diary</button></div></div>';
+}
+function generateRecipe(){
+ const p=pickRecipeIngredient('Protein'),c=pickRecipeIngredient('Carb'),v=pickRecipeIngredient('Veg');
+ const extras=[...document.querySelectorAll('input[name="recipeExtra"]:checked')].map(x=>RECIPE_DB.extra[x.value]).filter(Boolean).slice(0,2).map(x=>({name:x[0],g:x[1],cal:x[2],p:x[3],c:x[4],f:x[5]}));
+ const focus=$('recipeGoal').value;
+ if(focus==='lower-calorie'){const ratio=.8;c.g=Math.round(c.g*ratio);for(const key of ['cal','p','c','f'])c[key]*=ratio;}
+ if(focus==='high-protein'){const ratio=1.2;p.g=Math.round(p.g*ratio);for(const key of ['cal','p','c','f'])p[key]*=ratio;}
+ const parts=[p,c,v,...extras],servings=Number($('recipeServings').value)||1;
+ const totals=parts.reduce((t,x)=>({cal:t.cal+x.cal,p:t.p+x.p,c:t.c+x.c,f:t.f+x.f}),{cal:0,p:0,c:0,f:0});
+ const style=$('recipeStyle').value==='any'?['bowl','stir-fry','tray'][Math.floor(Math.random()*3)]:$('recipeStyle').value;
+ const title=p.name+' '+(style==='stir-fry'?'stir-fry':style==='tray'?'one-pan plate':'power bowl');
+ const steps=style==='stir-fry'?['Prepare and chop the ingredients.','Cook the protein in a non-stick pan until safely cooked through.','Add vegetables and cook until tender-crisp.','Prepare the '+c.name.toLowerCase()+' according to the packet instructions.','Combine, season with herbs, spices or a little sauce, and serve.']:style==='tray'?['Heat oven to 200°C (180°C fan).','Prepare and chop the vegetables and carbohydrate.','Roast until tender, adding the protein as appropriate.','Ensure the protein is safely cooked through.','Season and serve.']:['Prepare the '+c.name.toLowerCase()+' according to the packet instructions.','Cook the protein in a pan until safely cooked through.','Steam, boil or pan-cook the vegetables until tender.','Add your selected extras and season to taste.','Arrange in a bowl and serve.'];
+ if($('recipeTime').value==='quick')steps.push('Shortcut: use microwave rice or pre-chopped vegetables to save time.');
+ showRecipe({name:title,servings,ingredients:parts.map(x=>({name:x.name,g:Math.round(x.g*servings)})),steps,cal:totals.cal,p:totals.p,c:totals.c,f:totals.f,createdAt:today()});
+}
+function renderSavedRecipes(){
+ const list=data.savedRecipes||[];$('savedRecipes').innerHTML=list.map((r,i)=>'<div class="food-log-item"><div><strong>'+esc(r.name)+'</strong><small>'+Math.round(r.cal)+' kcal · '+Math.round(r.p)+'g protein per serving</small></div><button class="secondary recipe-view" type="button" data-recipe-view="'+i+'">View</button></div>').join('')||'<p class="muted">Save a recipe to keep it here.</p>';
+}
+function renderWorkoutPlan(){
+ const p=data.trainingPlan;if(!p){$('trainingPlanResult').innerHTML='<p class="muted">Your schedule will appear here once generated.</p>';return;}
+ const start=new Date(p.startDate+'T12:00:00'),week=Math.max(1,Math.floor((Date.now()-start.getTime())/604800000)+1),recovery=week%4===0,scale=recovery?.9:Math.min(1.3,1+(week-1)*.05);
+ const weights=data.logs.filter(x=>x.type==='weight'&&Number(x.weight)>0),latest=weights[weights.length-1],goal=Number(data.settings.goal)||180;
+ const due=!latest||Math.floor((Date.now()-new Date(latest.date+'T12:00:00').getTime())/86400000)>=7,walkMinutes=Math.min(30,10+Math.floor((week-1)/2)*5);
+ const sessions=p.days.map((d,i)=>{
+  const date=new Date(start);date.setDate(date.getDate()+((d.index+7-start.getDay())%7)+7*(week-1));
+  const dateText=date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const sessionDate=date.toISOString().slice(0,10),done=data.logs.some(x=>x.type==='workout'&&x.date===sessionDate&&x.label===d.name+' training plan');
+  return '<div class="plan-day"><div class="section-head"><div><strong>'+esc(d.name)+'</strong><small>'+dateText+' · '+esc(p.time)+'</small></div><span class="pill">'+d.minutes+' min</span></div><ul>'+d.exercises.map(x=>'<li><strong>'+esc(x.name)+'</strong><span>'+x.sets+' sets × '+Math.max(5,Math.round(x.reps*scale))+' reps'+(x.side?' each side':'')+'</span><small>'+esc(x.how)+'</small></li>').join('')+'</ul><button class="secondary full plan-complete" data-plan-day="'+i+'" data-plan-date="'+sessionDate+'" type="button" '+(done?'disabled':'')+'>'+(done?'✓ Completed':'Mark session complete')+'</button></div>';
+ }).join('');
+ $('trainingPlanResult').innerHTML='<div class="plan-summary"><strong>Week '+week+' · '+(recovery?'Recovery week':week===1?'Foundation week':'Progressive training')+'</strong><span>Current weight: '+(latest?Number(latest.weight).toFixed(1)+' lb':'Not logged')+' · Target: '+goal+' lb</span><span>'+p.days.length+' training days · '+esc(p.level)+' · '+esc(p.equipment)+'</span></div>'+(due?'<div class="weekly-checkin"><strong>Weekly weigh-in</strong><p class="tiny muted">Log this week’s weight to keep your progress up to date.</p><button class="secondary full" id="planWeighIn" type="button">＋ Log weekly weight</button></div>':'')+(p.goal==='fat-loss'?'<div class="weekly-checkin"><strong>Optional daily movement</strong><p class="tiny muted">Aim for an easy '+walkMinutes+' minute walk on non-training days. This gradually builds by 5 minutes every two weeks, up to 30 minutes. Keep it comfortable and adjust for recovery.</p></div>':'')+'<p class="tiny muted">Rest days: take a break or choose gentle walking and mobility.</p>'+sessions+'<button class="secondary full" id="rebuildPlan" type="button">Update plan settings</button>';
+}
+function createTrainingPlan(){
+ const count=Number($('planDays').value)||3,dayIndexes=[1,3,5,0,2,4].slice(0,count),equipment=$('planEquipment').value,level=$('planLevel').value,goal=$('planGoal').value,minutes=Number($('planMinutes').value)||30;
+ const pool=EXERCISES.filter(x=>equipment==='none'?x.equipment==='Bodyweight':equipment==='basic'?['Bodyweight','Dumbbell'].includes(x.equipment):true);
+ const wanted=goal==='muscle'||goal==='strength'?['Legs','Chest','Back','Shoulders','Arms','Core']:['Legs','Chest','Back','Core'];
+ const days=dayIndexes.map((index,i)=>{
+  let candidates=pool.filter(x=>wanted.includes(x.group)),picked=candidates.filter((x,j)=>j%count===i).slice(0,4);if(!picked.length)picked=candidates.slice(i*2,i*2+4);
+  return {index,name:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][index],minutes,exercises:picked.map(x=>({name:x.name,how:x.how,sets:level==='beginner'?2:3,reps:level==='beginner'?8:10,side:/each side/.test(x.dose)}))};
+ });
+ data.trainingPlan={goal,location:$('planLocation').value,equipment,level,minutes,time:$('planTime').value||'06:00',startDate:$('planStart').value||today(),days};
+ save().then(renderWorkoutPlan);
+}
+$('generateRecipe').onclick=generateRecipe;
+$('recipeResult').addEventListener('click',async e=>{
+ if(e.target.id==='saveGeneratedRecipe'&&activeRecipe){data.savedRecipes=data.savedRecipes||[];data.savedRecipes.unshift(activeRecipe);await save();renderSavedRecipes();e.target.textContent='✓ Saved';}
+ if(e.target.id==='logGeneratedRecipe'&&activeRecipe){const r=activeRecipe;data.logs.push({type:'food',date:today(),label:r.name+' (1 serving)',detail:Math.round(r.cal)+' kcal',cal:r.cal,p:r.p,c:r.c,f:r.f,amountLabel:'1 serving'});await save();renderFoodDiary();e.target.textContent='✓ Added';}
+});
+$('savedRecipes').addEventListener('click',e=>{const b=e.target.closest('[data-recipe-view]');if(b){const r=(data.savedRecipes||[])[Number(b.dataset.recipeView)];if(r)showRecipe(r);}});
+$('generatePlan').onclick=createTrainingPlan;
+$('trainingPlanResult').addEventListener('click',async e=>{
+ if(e.target.id==='planWeighIn'){openEntry('weight');return;}
+ if(e.target.id==='rebuildPlan'){return;}
+ const b=e.target.closest('[data-plan-day]');if(b){const d=data.trainingPlan.days[Number(b.dataset.planDay)];data.logs.push({type:'workout',date:b.dataset.planDate,label:d.name+' training plan',duration:d.minutes,detail:d.minutes+' min',notes:d.exercises.map(x=>x.name).join(', ')});await save();b.textContent='✓ Completed';b.disabled=true;}
+});
+
 function renderExercises(){
  const group=$('exerciseFilter').value,equipment=$('equipmentFilter').value;
  const list=EXERCISES.filter(x=>(group==='all'||x.group===group)&&(equipment==='all'||x.equipment===equipment));
@@ -146,7 +217,7 @@ function renderMore(){
  const sleeps=data.logs.filter(x=>x.type==='sleep').slice().reverse();
  $('sleepHistory').innerHTML=sleeps.slice(0,5).map(x=>'<div class="recent-item"><span>'+esc(x.date)+'</span><strong>'+esc(x.sleep)+' hours</strong></div>').join('')||'<p class="muted">No sleep entries yet.</p>';
 }
-function renderPages(){renderFoodDiary();renderWorkoutHistory();renderProgress();renderMore();}
+function renderPages(){renderFoodDiary();renderWorkoutHistory();renderProgress();renderMore();renderSavedRecipes();renderWorkoutPlan();}
 function nutritionTotals(){
  const amount=Math.max(0,Number($('foodAmount').value)||0),factor=amount/100;
  const cal=(Number($('foodCal').value)||0)*factor,p=(Number($('foodP').value)||0)*factor,c=(Number($('foodC').value)||0)*factor,f=(Number($('foodF').value)||0)*factor;
@@ -409,7 +480,7 @@ function showPage(name){
  document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));
  window.scrollTo({top:0,behavior:'smooth'});
  if(name==='food')renderFoodDiary();
- if(name==='workout'){renderExercises();renderWorkoutHistory();}
+ if(name==='workout'){renderExercises();renderWorkoutHistory();renderWorkoutPlan();}
  if(name==='progress')renderProgress();
  if(name==='more')renderMore();
 }

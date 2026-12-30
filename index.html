@@ -106,6 +106,29 @@
         <p id="foodDayMacros" class="tiny muted">Protein 0g · Carbs 0g · Fat 0g</p>
         <div id="foodDiary" class="recent-list"><p class="muted">Nothing logged yet.</p></div>
       </article>
+
+      <article class="card">
+        <div class="section-head"><h3>🍽️ Meal recipe generator</h3><span class="pill">ON DEVICE</span></div>
+        <p class="muted">Choose ingredients you have and generate a simple high-protein meal. Nutrition is an estimate.</p>
+        <strong class="tiny">Proteins</strong><div class="choice-grid">
+          <label><input type="checkbox" name="recipeProtein" value="chicken" checked> Chicken</label><label><input type="checkbox" name="recipeProtein" value="turkey"> Turkey</label><label><input type="checkbox" name="recipeProtein" value="beef"> Lean beef</label><label><input type="checkbox" name="recipeProtein" value="pork"> Pork</label><label><input type="checkbox" name="recipeProtein" value="tuna"> Tuna</label><label><input type="checkbox" name="recipeProtein" value="salmon"> Salmon</label><label><input type="checkbox" name="recipeProtein" value="eggs"> Eggs</label><label><input type="checkbox" name="recipeProtein" value="tofu"> Tofu</label>
+        </div>
+        <strong class="tiny">Starches / carbs</strong><div class="choice-grid">
+          <label><input type="checkbox" name="recipeCarb" value="rice" checked> Rice</label><label><input type="checkbox" name="recipeCarb" value="potato"> Potatoes</label><label><input type="checkbox" name="recipeCarb" value="sweetpotato"> Sweet potato</label><label><input type="checkbox" name="recipeCarb" value="pasta"> Pasta</label><label><input type="checkbox" name="recipeCarb" value="wrap"> Wraps</label><label><input type="checkbox" name="recipeCarb" value="couscous"> Couscous</label><label><input type="checkbox" name="recipeCarb" value="noodles"> Noodles</label>
+        </div>
+        <strong class="tiny">Vegetables and extras</strong><div class="choice-grid">
+          <label><input type="checkbox" name="recipeVeg" value="broccoli" checked> Broccoli</label><label><input type="checkbox" name="recipeVeg" value="peas"> Peas</label><label><input type="checkbox" name="recipeVeg" value="pepper"> Peppers</label><label><input type="checkbox" name="recipeVeg" value="spinach"> Spinach</label><label><input type="checkbox" name="recipeVeg" value="carrot"> Carrots</label><label><input type="checkbox" name="recipeVeg" value="tomato"> Tomatoes</label><label><input type="checkbox" name="recipeVeg" value="onion"> Onion</label><label><input type="checkbox" name="recipeVeg" value="mushroom"> Mushrooms</label><label><input type="checkbox" name="recipeExtra" value="yogurt"> Greek yoghurt</label><label><input type="checkbox" name="recipeExtra" value="cheese"> Cheese</label><label><input type="checkbox" name="recipeExtra" value="oliveoil"> Olive oil</label><label><input type="checkbox" name="recipeExtra" value="beans"> Beans</label>
+        </div>
+        <div class="grid two recipe-settings">
+          <label>Servings<select id="recipeServings"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <label>Meal focus<select id="recipeGoal"><option value="high-protein">High protein</option><option value="balanced">Balanced</option><option value="lower-calorie">Lower calorie</option><option value="budget">Budget friendly</option></select></label>
+          <label>Cooking time<select id="recipeTime"><option value="quick">Under 20 minutes</option><option value="any" selected>Any time</option></select></label>
+          <label>Style<select id="recipeStyle"><option value="any">Surprise me</option><option value="bowl">Bowl</option><option value="stir-fry">Stir-fry</option><option value="tray">One-pan meal</option></select></label>
+        </div>
+        <button class="primary full" id="generateRecipe" type="button">Generate my meal</button>
+        <div id="recipeResult" class="recipe-result" aria-live="polite"><p class="muted">Your recipe will appear here.</p></div>
+        <div class="section-head history-heading"><h3>Saved recipes</h3></div><div id="savedRecipes" class="recent-list"><p class="muted">Save a recipe to keep it here.</p></div>
+      </article>
       <article class="card">
         <div class="section-head"><h3>⭐ Saved foods</h3><span class="pill">QUICK ADD</span></div>
         <div id="savedFoods" class="recent-list"><p class="muted">Save foods you use often and they will appear here for quick logging.</p></div>
@@ -114,6 +137,23 @@
 
     <section id="page-workout" class="page" hidden>
       <div class="page-heading"><p class="eyebrow">MOVE WITH PURPOSE</p><h2>Workout</h2><p class="muted">Build confidence with simple exercise guides and track each session.</p></div>
+
+      <article class="card">
+        <div class="section-head"><h3>🗓️ My training plan</h3><span class="pill">PERSONALISED</span></div>
+        <p class="muted">Create a weekly routine around your goals, schedule, experience and equipment. Your plan is saved in this private profile.</p>
+        <div class="grid two">
+          <label>Main goal<select id="planGoal"><option value="fat-loss">Lose body fat</option><option value="muscle">Build muscle</option><option value="strength">Build strength</option><option value="fitness">Improve fitness</option><option value="general">General health</option></select></label>
+          <label>Location<select id="planLocation"><option value="home">At home</option><option value="gym">Gym</option></select></label>
+          <label>Equipment<select id="planEquipment"><option value="none">No equipment</option><option value="basic">Dumbbells / bands</option><option value="gym">Full gym</option></select></label>
+          <label>Experience<select id="planLevel"><option value="beginner">Beginner / returning</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+          <label>Days per week<select id="planDays"><option value="2">2 days</option><option value="3" selected>3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option></select></label>
+          <label>Session length<select id="planMinutes"><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+          <label>Preferred time<input id="planTime" type="time" value="06:00"></label><label>Start date<input id="planStart" type="date"></label>
+        </div>
+        <p class="tiny muted">Current and target weight are taken from your FitTrack profile and weigh-ins.</p>
+        <button class="primary full" id="generatePlan" type="button">Create my weekly plan</button>
+        <div id="trainingPlanResult" class="plan-result" aria-live="polite"><p class="muted">Your schedule will appear here.</p></div>
+      </article>
       <article class="card">
         <div class="section-head"><h3>Exercise library</h3><span class="pill">BEGINNER FRIENDLY</span></div>
         <div class="grid two">
