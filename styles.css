@@ -55,3 +55,13 @@
 .plan-day li span{color:var(--accent);font-size:11px;margin:3px 0}.plan-day li small{line-height:1.45}
 .weekly-checkin{border-color:var(--accent)}.plan-day .section-head small{display:block;margin-top:4px}
 @media(min-width:520px){.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.account-admin-panel{margin:18px 0;padding:14px;background:var(--surface2);border:1px solid var(--line);border-radius:14px}
+.account-admin-panel h3{margin:0 0 6px;font:800 15px Manrope}
+.admin-account{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.admin-account>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.admin-account strong{font-size:13px;overflow-wrap:anywhere}
+.admin-account small{font-size:10px;color:var(--muted)}
+.admin-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.admin-actions button{font-size:10px;padding:8px 9px}
+.admin-actions button:disabled{opacity:.4}
