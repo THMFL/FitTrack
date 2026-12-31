@@ -11,6 +11,23 @@ const bytesToB64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const b64ToBytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 const getAccounts=()=>{try{return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)||'[]')}catch{return []}};
 const putAccounts=accounts=>localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accounts));
+const isLocalAdmin=()=>!!getAccounts().find(a=>a.username.toLowerCase()===String(currentAccount||'').toLowerCase())?.admin;
+function renderAccountAdminPanel(){
+ const panel=$('accountAdminPanel');if(!panel)return;
+ const accounts=getAccounts(),admins=accounts.filter(a=>a.admin),admin=isLocalAdmin();
+ if(!currentAccount){panel.hidden=true;return;}
+ panel.hidden=false;
+ if(!admins.length){
+  panel.innerHTML='<h3>Device account administrator</h3><p class="tiny muted">No administrator is assigned on this browser yet. You can make the currently signed-in profile the local administrator.</p><button class="secondary full" id="claimLocalAdmin" type="button">Make this profile an admin</button>';
+  return;
+ }
+ if(!admin){panel.innerHTML='<h3>Account management</h3><p class="tiny muted">Local account management is available to a device administrator.</p>';return;}
+ panel.innerHTML='<h3>Manage local profiles</h3><p class="tiny muted">These profiles exist only in this browser. Admin status is a local device setting, not server-enforced security.</p>'+accounts.map(a=>{
+  const self=a.username.toLowerCase()===String(currentAccount).toLowerCase();
+  const lastAdmin=!!a.admin&&admins.length===1;
+  return '<div class="admin-account"><div><strong>'+esc(a.username)+'</strong><small>'+(a.admin?'Administrator': 'Standard profile')+(self?' · Current profile':'')+'</small></div><div class="admin-actions">'+(self?'': '<button class="secondary" type="button" data-admin-toggle="'+esc(a.username)+'" '+(lastAdmin?'disabled':'')+'>'+(a.admin?'Remove admin':'Make admin')+'</button><button class="secondary danger" type="button" data-account-delete="'+esc(a.username)+'" '+(lastAdmin?'disabled':'')+'>Remove</button>')+'</div></div>';
+ }).join('');
+}
 async function deriveAccountKey(password,salt){
  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -69,7 +86,7 @@ async function createAccount(username,password){
  let initial=DEFAULT_DATA(),legacy=localStorage.getItem(KEY);
  if(legacy){try{initial={...initial,...JSON.parse(legacy)}}catch{}}
  const encrypted=await encryptProfile(initial,key);
- accounts.push({username,salt:bytesToB64(salt),...encrypted});putAccounts(accounts);
+ accounts.push({username,admin:accounts.length===0,salt:bytesToB64(salt),...encrypted});putAccounts(accounts);
  if(legacy)localStorage.removeItem(KEY);
  currentAccount=username;accountKey=key;data=initial;if(!Array.isArray(data.savedFoods))data.savedFoods=[];
  $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=username;
@@ -519,12 +536,51 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 }));
 
 function showProgress(){const w=data.logs.filter(x=>x.type==='weight');alert('Weight entries: '+w.length+'\n'+(w.length?w.map(x=>x.date+': '+x.weight+' lb').join('\n'):'No weight entries yet.'))}
-$('settingsBtn').onclick=()=>$('settingsDialog').showModal();
+$('settingsBtn').onclick=()=>{renderAccountAdminPanel();$('settingsDialog').showModal();};
 $('settingsDialog').querySelector('form').onsubmit=e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();data.settings={theme:$('themeSelect').value,cal:Number($('calTarget').value)||2140,p:Number($('pTarget').value)||160,c:Number($('cTarget').value)||220,f:Number($('fTarget').value)||70,goal:Number($('goalWeight').value)||180};$('settingsDialog').close();save()};
 $('settingsDialog').addEventListener('close',()=>{});
 $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fittrack-backup.json';a.click();URL.revokeObjectURL(url)};
 $('clearData').onclick=()=>{if(confirm('Delete all fitness data in this profile? Your other profiles will not be affected. This cannot be undone.')){data=DEFAULT_DATA();save();$('settingsDialog').close()}};
+$('accountAdminPanel').addEventListener('click',e=>{
+ const claim=e.target.closest('#claimLocalAdmin');
+ if(claim){
+  const accounts=getAccounts();
+  if(accounts.some(a=>a.admin)){renderAccountAdminPanel();return;}
+  if(!confirm('Make '+currentAccount+' the administrator for this browser?'))return;
+  const target=accounts.find(a=>a.username.toLowerCase()===currentAccount.toLowerCase());
+  if(target){target.admin=true;putAccounts(accounts);renderAccountAdminPanel();}
+  return;
+ }
+ const toggle=e.target.closest('[data-admin-toggle]');
+ if(toggle){
+  const accounts=getAccounts(),target=accounts.find(a=>a.username.toLowerCase()===toggle.dataset.adminToggle.toLowerCase());
+  if(!target)return;
+  if(target.admin&&accounts.filter(a=>a.admin).length<=1){alert('At least one local administrator must remain.');return;}
+  target.admin=!target.admin;putAccounts(accounts);renderAccountAdminPanel();return;
+ }
+ const remove=e.target.closest('[data-account-delete]');
+ if(remove){
+  const accounts=getAccounts(),target=accounts.find(a=>a.username.toLowerCase()===remove.dataset.accountDelete.toLowerCase());
+  if(!target||target.username.toLowerCase()===String(currentAccount).toLowerCase())return;
+  if(target.admin&&accounts.filter(a=>a.admin).length<=1){alert('You cannot remove the last local administrator.');return;}
+  if(!confirm('Permanently remove the local profile "'+target.username+'" and its encrypted data from this browser? This cannot be undone.'))return;
+  putAccounts(accounts.filter(a=>a.username.toLowerCase()!==target.username.toLowerCase()));
+  refreshAccountChoices();renderAccountAdminPanel();
+ }
+});
+$('checkAppUpdate').onclick=async()=>{
+ const status=$('appUpdateStatus');status.textContent='Checking for updates…';
+ try{
+  const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+  await registration.update();
+  status.textContent='Update check complete. If a new version was found, FitTrack will refresh automatically.';
+ }catch(error){status.textContent='Could not check for updates. Please check your connection and reload.';}
+};
 $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
 refreshAccountChoices();setAuthMode(getAccounts().length===0);timerInterval=setInterval(()=>{if(currentAccount)renderFast()},1000);
 showPage('home');
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>{
+ let refreshing=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;window.location.reload();}});
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(registration=>registration.update()).catch(()=>{});
+});
