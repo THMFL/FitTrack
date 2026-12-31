@@ -165,7 +165,8 @@ function createTrainingPlan(){
  }).catch(error=>{console.error('FitTrack plan save failed:',error);});
  }catch(error){
   console.error('FitTrack training plan generation failed:',error);
-  $('trainingPlanResult').innerHTML='<p class="tiny" role="alert">Sorry, your plan could not be generated. Please check the settings and try again.</p>';
+  const detail=error&&error.message?error.message:String(error);
+  $('trainingPlanResult').innerHTML='<p class="tiny" role="alert">Plan generation error: '+esc(detail)+'</p><p class="tiny muted">Please send this exact error message to support so it can be fixed.</p>';
  }finally{
   const button=$('generatePlan');button.disabled=false;button.textContent='Create my weekly plan';
  }
