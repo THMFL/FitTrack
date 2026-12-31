@@ -73,7 +73,9 @@ async function createAccount(username,password){
  if(legacy)localStorage.removeItem(KEY);
  currentAccount=username;accountKey=key;data=initial;if(!Array.isArray(data.savedFoods))data.savedFoods=[];
  $('authScreen').hidden=true;$('appShell').hidden=false;$('profileName').textContent=username;
- 
+ render();renderFast();
+}
+
 const EXERCISES=[
  {name:'Bodyweight squat',group:'Legs',equipment:'Bodyweight',dose:'3 sets × 8–12 reps',how:'Stand with feet about shoulder-width apart. Sit your hips back, keep your chest lifted and knees tracking over your toes. Use a chair as a target if helpful.',video:'aclHkVaku9U'},
  {name:'Reverse lunge',group:'Legs',equipment:'Bodyweight',dose:'2 sets × 8 each side',how:'Step one foot back, lower only as far as comfortable, then push through the front foot to stand. Hold a wall for balance.',video:'cfA133MhAYs'},
@@ -371,7 +373,6 @@ $('page-food').addEventListener('focusin',()=>nutritionTotals());
 
 $('themeSelect').value=data.settings.theme;$('calTarget').value=data.settings.cal;$('pTarget').value=data.settings.p;$('cTarget').value=data.settings.c;$('fTarget').value=data.settings.f;$('goalWeight').value=data.settings.goal;
  render();renderFast();
-}
 $('authModeToggle').onclick=()=>setAuthMode(getAccounts().length===0?true:$('authForm').dataset.mode!=='create');
 $('authForm').onsubmit=async e=>{
  e.preventDefault();const create=$('authForm').dataset.mode==='create',password=$('authPassword').value;
